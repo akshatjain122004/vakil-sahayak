@@ -1,0 +1,75 @@
+from datetime import date
+
+from sqlmodel import select
+
+from app.cases.source import MockCaseSource
+from app.models import Advocate, Case, Draft
+from app.workspace import COOKIE_NAME, create_workspace, delete_workspace, reset_workspace
+
+
+def _count(session, model, **where):
+    q = select(model)
+    for k, v in where.items():
+        q = q.where(getattr(model, k) == v)
+    return len(session.exec(q).all())
+
+
+def test_first_visit_creates_seeded_workspace(client, session):
+    r = client.get("/")
+    assert r.status_code == 200
+    assert COOKIE_NAME in r.cookies
+    assert _count(session, Advocate) == 1
+    assert _count(session, Case) == 15
+
+
+def test_second_visit_reuses_workspace(client, session):
+    client.get("/")
+    client.get("/")
+    assert _count(session, Advocate) == 1
+
+
+def test_cookie_for_deleted_workspace_gets_fresh_one(client, session):
+    client.get("/")
+    adv = session.exec(select(Advocate)).one()
+    delete_workspace(session, adv)
+    session.commit()
+    r = client.get("/")
+    assert r.status_code == 200
+    session.expire_all()
+    advs = session.exec(select(Advocate)).all()
+    assert len(advs) == 1 and advs[0].token != adv.token  # SQLite may reuse the id
+
+
+def test_tampered_cookie_gets_fresh_workspace(client, session):
+    client.get("/")
+    client.cookies.clear()
+    client.cookies.set(COOKIE_NAME, "1.forged-signature")
+    client.get("/")
+    assert _count(session, Advocate) == 2
+
+
+def test_workspaces_are_isolated(session):
+    a = create_workspace(session, MockCaseSource(rng_seed=1), date(2026, 12, 9))
+    b = create_workspace(session, MockCaseSource(rng_seed=2), date(2026, 12, 9))
+    assert _count(session, Case, advocate_id=a.id) == 15
+    assert _count(session, Case, advocate_id=b.id) == 15
+
+
+def test_reset_workspace(session):
+    a = create_workspace(session, MockCaseSource(rng_seed=1), date(2026, 12, 9))
+    case = session.exec(select(Case).where(Case.advocate_id == a.id)).first()
+    session.add(Draft(advocate_id=a.id, case_id=case.id, doc_type="s138_notice", language="hi",
+                      transcript="x", facts_json="{}"))
+    session.commit()
+    reset_workspace(session, a, MockCaseSource(rng_seed=5), date(2026, 12, 9))
+    assert _count(session, Case, advocate_id=a.id) == 15
+    assert _count(session, Draft, advocate_id=a.id) == 0
+    assert session.get(Advocate, a.id) is not None
+
+
+def test_magic_link_sets_cookie(client, session):
+    a = create_workspace(session, MockCaseSource(rng_seed=1), date(2026, 12, 9))
+    r = client.get(f"/w/{a.token}", follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/"
+    assert COOKIE_NAME in r.cookies
+    assert client.get(f"/w/unknown-token", follow_redirects=False).status_code == 404

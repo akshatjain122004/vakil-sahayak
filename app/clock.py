@@ -10,3 +10,10 @@ def now_ist() -> datetime:
 
 def today_ist() -> date:
     return now_ist().date()
+
+
+def utcnow() -> datetime:
+    """Timezone-aware UTC timestamp (this SQLModel version requires tz-aware datetimes)."""
+    from datetime import UTC
+
+    return datetime.now(UTC)
