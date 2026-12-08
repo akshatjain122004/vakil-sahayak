@@ -27,3 +27,12 @@ def plain(text: str) -> str:
 
 
 templates.env.filters["plain"] = plain
+
+
+def page(request, name: str, advocate, status_code: int = 200, **ctx):
+    """Render a full page or partial in the workspace's UI language."""
+    from app.drafting.render import REVIEW_LABEL_EN, REVIEW_LABEL_HI
+
+    return templates.TemplateResponse(request, name, {"ui_lang": advocate.language, "advocate": advocate,
+                                                      "label_en": REVIEW_LABEL_EN, "label_hi": REVIEW_LABEL_HI,
+                                                      **ctx}, status_code=status_code)

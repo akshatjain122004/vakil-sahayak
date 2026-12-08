@@ -17,14 +17,14 @@ This file tracks status. **Update it at the end of every task** (see "How to upd
 |---|---|---|---|
 | 1 | Drafting core | 1–7 | ✅ Complete |
 | 2 | Workspaces & web drafting | 8–10 | ✅ Complete |
-| 3 | Practice management | 11–12 | ⬜ Not started |
+| 3 | Practice management | 11–12 | 🟡 In progress (11 done) |
 | 4 | Messaging & scheduled jobs | 13–15 | ⬜ Not started |
 | 5 | Hardening & deployment | 16–17 | ⬜ Not started |
 | 6 | Telegram voice & launch | 18–19 | ⬜ Not started |
 | 7 | Final review & release | — | ⬜ Not started |
 
-**Next task:** Task 11: dashboard, case detail, hearings.
-**Test suite:** 113 passing (`uv run pytest -q`), as of Task 10 + Hindi-facts fix.
+**Next task:** Task 12: IPC → BNS mapper.
+**Test suite:** 127 passing (`uv run pytest -q`), as of Task 11.
 
 Legend: ✅ complete · 🟡 in progress · ⬜ not started · ⛔ blocked
 
@@ -84,7 +84,7 @@ A task is complete only when **all** of these are true:
 | 9 | Drafting web flow | `/drafts/new` → transcribe (HTMX) → `POST /drafts` → confirm (missing fields in red) → result. `/docx?lang=` rebuilt on demand, plus "other language". `/ics`. New matter auto-creates a pre-litigation Case + Client. s138 saves 5 Deadlines. Transcription failure offers typed input. Cross-workspace → 404. Advocate name prefilled from the workspace. **Manual:** a real recording on desktop Chrome, and the Hindi .docx renders in Word/LibreOffice. | ✅ 2026-12-09 (real OpenAI + Sarvam; Hindi .docx checked in LibreOffice; live mic recording in Chrome checked by the owner) |
 | 10 | Legal notice, affidavit, bail templates | en + hi for all 3. Bail: "480 BNSS" for magistrate, "483 BNSS" for sessions, with a `# verify` note. All render with StrictUndefined, and the .docx opens. | ✅ 2026-12-09 |
 
-## Phase 3 — Practice management ⬜
+## Phase 3 — Practice management 🟡
 
 **Goal:** the advocate's day: today's cases by court, hearings, the IPC→BNS lookup.
 
@@ -92,7 +92,7 @@ A task is complete only when **all** of these are true:
 
 | # | Task | Completion requirements | Status |
 |---|---|---|---|
-| 11 | Dashboard, case detail, hearings | Home: privacy notice, today's cases by court, past-due with "Refresh (mock eCourts)", upcoming deadlines, new draft, reset, Hindi/English toggle. Case page: hearings, deadlines, simulate hearing, add CNR (16 alphanumeric, uppercased, else 400), edit client phone and channel. `record_hearing` returns `(Hearing, Delivery \| None)`. Cross-workspace → 404. | ⬜ |
+| 11 | Dashboard, case detail, hearings | Home: privacy notice, today's cases by court, past-due with "Refresh (mock eCourts)", upcoming deadlines, new draft, reset, Hindi/English toggle. Case page: hearings, deadlines, simulate hearing, add CNR (16 alphanumeric, uppercased, else 400), edit client phone and channel. `record_hearing` returns `(Hearing, Delivery \| None)`. Cross-workspace → 404. | ✅ 2026-12-09 |
 | 12 | IPC → BNS mapper | ≥50 sections compiled **by hand from the official MHA/BPR&D table**, with source and date in the JSON. Accepts "IPC 498-A", "498a", "धारा 420". 420→318(4), 302→103(1), 498A→85, 379→303(2). Unknown → "not in table". | ⬜ |
 
 ## Phase 4 — Messaging & scheduled jobs ⬜
@@ -164,6 +164,12 @@ Each entry: what was decided, why, and the cost if wrong.
 | 10+ | Hindi drafts show free-text facts (names, addresses, bank, return reason) in Devanagari. The narrative writer returns them as `facts_hi` in the same call; stored facts, the confirm page and case titles stay as typed | Owner found English names inside the Hindi notice | A transliterated name can be misspelt: the advocate reviews the draft (review label) |
 | 10+ | Devanagari facts with different digits from the original are dropped. Identifiers (cheque no., FIR no., sections, phone) are never converted | An LLM must not change house numbers or identifiers | None |
 | 10+ | The writer gets display-formatted facts (DD.MM.YYYY, ₹2,50,000) and a per-doc-type voice (notices: "you" / "my client", never complainant/accused) | The narrative used ISO dates and complaint terms inside a notice | None |
+| 11 | New `get_today` dependency (`app/deps.py`), used by workspace seeding and all pages | Tests pin the date, so fixed dates like 2026-12-14 never go stale | None |
+| 11 | `record_hearing` returns `(Hearing, None)` until the notifier is wired in Task 14 | The `Delivery` type arrives in Task 13 | None |
+| 11 | A simulated hearing is dated today, and its next date must be after today (else 400) | A next date in the past would immediately be past-due again | None |
+| 11 | Client phone: loose format check (digits, spaces, +, -), stored as typed | `normalize_in_phone` arrives in Task 13 | Unnormalized phones until Task 13 |
+| 11 | "Send briefing now" is shown disabled ("coming soon") | Telegram is wired in Task 14 | None |
+| 11 | Home also has a collapsed "All other cases" list (upcoming + pre-litigation) | Otherwise cases not listed today are unreachable from the dashboard | None |
 | 10 | Affidavit says "S/o / D/o / W/o" (Hindi "पुत्र / पुत्री / पत्नी") | The facts have no gender field; the advocate strikes out what doesn't apply | One more edit for the advocate |
 
 ## Deferred minors

@@ -1,23 +1,24 @@
 from typing import get_args
 
+from datetime import date
+
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlmodel import Session, select
 from starlette.concurrency import run_in_threadpool
 
-from app.clock import today_ist
 from app.config import Settings, get_settings
 from app.db import get_session
 from app.deadlines.ics import timeline_to_ics
-from app.deps import get_extractor, get_narrative_writer, get_transcriber
+from app.deps import get_extractor, get_narrative_writer, get_today, get_transcriber
 from app.drafting.doctypes import DOC_TYPES, FIELD_LABELS, validate_facts
 from app.drafting.llm import LLMUnavailable
-from app.drafting.render import REVIEW_LABEL_EN, REVIEW_LABEL_HI, _TEMPLATES
+from app.drafting.render import _TEMPLATES
 from app.models import Advocate, Case
 from app.services import drafts as svc
 from app.stt.audio import AudioTooLong
 from app.stt.sarvam import TranscriptionFailed
-from app.templating import templates
+from app.templating import page as _page
 from app.workspace import get_workspace
 
 router = APIRouter(prefix="/drafts")
@@ -32,10 +33,6 @@ def available_doc_types() -> list:
             if all((_TEMPLATES / dt.key / f"{lang}.txt.j2").exists() for lang in svc.LANGS)]
 
 
-def _page(request: Request, name: str, advocate: Advocate, status_code: int = 200, **ctx) -> HTMLResponse:
-    return templates.TemplateResponse(request, name, {"ui_lang": advocate.language, "advocate": advocate,
-                                                      "label_en": REVIEW_LABEL_EN, "label_hi": REVIEW_LABEL_HI,
-                                                      **ctx}, status_code=status_code)
 
 
 def _draft_or_404(session: Session, advocate: Advocate, draft_id: int):
@@ -87,7 +84,8 @@ def transcribe(request: Request, audio: UploadFile = File(...), typed: str = For
 @router.post("")
 def create(request: Request, doc_type: str = Form(...), language: str = Form(...), transcript: str = Form(""),
            case_id: str = Form(""), advocate: Advocate = Depends(get_workspace),
-           session: Session = Depends(get_session), extractor=Depends(get_extractor)):
+           session: Session = Depends(get_session), extractor=Depends(get_extractor),
+           today: date = Depends(get_today)):
     if doc_type not in {dt.key for dt in available_doc_types()} or language not in svc.LANGS:
         raise HTTPException(422, "Unknown document type or language")
     cid = int(case_id) if case_id.strip().isdigit() else None
@@ -97,7 +95,7 @@ def create(request: Request, doc_type: str = Form(...), language: str = Form(...
                                              "कृपया पहले तथ्य बोलें या टाइप करें।"))
     try:
         draft = svc.create_draft(session, advocate, doc_type=doc_type, language=language, transcript=transcript,
-                                 case_id=cid, extractor=extractor, today=today_ist())
+                                 case_id=cid, extractor=extractor, today=today)
     except svc.DraftNotFound:
         raise HTTPException(404, "Case not found") from None
     except LLMUnavailable:
@@ -133,21 +131,22 @@ def _confirm_page(request, advocate, draft, values, issues, status_code=200, err
 
 @router.get("/{draft_id}/confirm", response_class=HTMLResponse)
 def confirm_form(request: Request, draft_id: int, advocate: Advocate = Depends(get_workspace),
-                 session: Session = Depends(get_session)):
+                 session: Session = Depends(get_session), today: date = Depends(get_today)):
     draft = _draft_or_404(session, advocate, draft_id)
     facts = svc.facts_of(draft)
     values = {k: "" if v is None else str(v) for k, v in facts.model_dump().items()}
-    issues = [i for i in validate_facts(draft.doc_type, facts, today_ist()) if i.code == "missing"]
+    issues = [i for i in validate_facts(draft.doc_type, facts, today) if i.code == "missing"]
     return _confirm_page(request, advocate, draft, values, issues)
 
 
 @router.post("/{draft_id}/confirm", response_class=HTMLResponse)
 async def confirm_submit(request: Request, draft_id: int, advocate: Advocate = Depends(get_workspace),
-                         session: Session = Depends(get_session), writer=Depends(get_narrative_writer)):
+                         session: Session = Depends(get_session), writer=Depends(get_narrative_writer),
+                         today: date = Depends(get_today)):
     draft = _draft_or_404(session, advocate, draft_id)
     form = {k: v for k, v in (await request.form()).items() if isinstance(v, str)}
     try:
-        issues = await run_in_threadpool(svc.confirm_draft, session, advocate, draft, form, writer, today_ist())
+        issues = await run_in_threadpool(svc.confirm_draft, session, advocate, draft, form, writer, today)
     except LLMUnavailable:
         return _confirm_page(request, advocate, draft, form, [], status_code=503, error=LLM_DOWN)
     if issues:
@@ -157,7 +156,8 @@ async def confirm_submit(request: Request, draft_id: int, advocate: Advocate = D
 
 @router.get("/{draft_id}", response_class=HTMLResponse)
 def result(request: Request, draft_id: int, advocate: Advocate = Depends(get_workspace),
-           session: Session = Depends(get_session), writer=Depends(get_narrative_writer)):
+           session: Session = Depends(get_session), writer=Depends(get_narrative_writer),
+           today: date = Depends(get_today)):
     draft = _draft_or_404(session, advocate, draft_id)
     if draft.status != "confirmed":
         return RedirectResponse(f"/drafts/{draft.id}/confirm", status_code=303)
@@ -168,7 +168,7 @@ def result(request: Request, draft_id: int, advocate: Advocate = Depends(get_wor
     case = session.get(Case, draft.case_id) if draft.case_id else None
     other = "en" if draft.language == "hi" else "hi"
     return _page(request, "drafts/result.html", advocate, draft=draft, dt=DOC_TYPES[draft.doc_type],
-                 text=text, timeline=svc.draft_timeline(draft, today_ist()), case=case, other=other)
+                 text=text, timeline=svc.draft_timeline(draft, today), case=case, other=other)
 
 
 @router.get("/{draft_id}/docx")
@@ -188,9 +188,9 @@ def download_docx(draft_id: int, lang: str = Query(..., pattern="^(hi|en)$"),
 
 @router.get("/{draft_id}/ics")
 def download_ics(draft_id: int, advocate: Advocate = Depends(get_workspace),
-                 session: Session = Depends(get_session)):
+                 session: Session = Depends(get_session), today: date = Depends(get_today)):
     draft = _draft_or_404(session, advocate, draft_id)
-    timeline = svc.draft_timeline(draft, today_ist())
+    timeline = svc.draft_timeline(draft, today)
     if timeline is None:
         raise HTTPException(404, "No timeline for this draft")
     case = session.get(Case, draft.case_id) if draft.case_id else None

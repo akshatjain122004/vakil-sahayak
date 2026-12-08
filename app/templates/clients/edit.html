@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{{ client.name }}{% endblock %}
+{% block content %}
+{% if cases %}<a class="link" href="/cases/{{ cases[0].id }}">← {{ cases[0].title }}</a>{% endif %}
+<h1>{{ client.name }}</h1>
+{% include "_flash.html" %}
+<p class="privacy">{{ t("Use your own number to try client updates. Demo clients have no phone number.",
+                        "क्लाइंट अपडेट आज़माने के लिए अपना नंबर डालें। डेमो मुवक्किलों का कोई फ़ोन नंबर नहीं है।") }}</p>
+<form method="post" action="/clients/{{ client.id }}" class="stack">
+  <label class="label" for="phone">{{ t("Mobile number", "मोबाइल नंबर") }}</label>
+  <input type="tel" id="phone" name="phone" value="{{ form.phone }}" placeholder="+91 98290 12345">
+  <fieldset class="seg">
+    <legend class="label">{{ t("Send updates by", "अपडेट भेजने का माध्यम") }}</legend>
+    {% for ch in channels %}
+    <label><input type="radio" name="preferred_channel" value="{{ ch }}" {% if form.preferred_channel == ch %}checked{% endif %}> {{ "WhatsApp" if ch == "whatsapp" else "Telegram" }}</label>
+    {% endfor %}
+  </fieldset>
+  <button type="submit" class="primary">{{ t("Save", "सहेजें") }}</button>
+</form>
+{% endblock %}

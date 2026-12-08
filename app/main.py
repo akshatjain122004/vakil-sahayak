@@ -30,11 +30,12 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
         apply_cookie(request, response, settings)
         return response
 
-    from app.routes import drafts, pages
+    from app.routes import cases, drafts, pages
     app.mount("/static", StaticFiles(directory=Path(__file__).resolve().parent / "static"), name="static")
     app.include_router(workspace_router)
     app.include_router(pages.router)
     app.include_router(drafts.router)
+    app.include_router(cases.router)
 
     @app.get("/healthz")
     def healthz() -> dict:

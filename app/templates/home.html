@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="privacy">{% include "_privacy.html" %}</p>
+
+<a class="primary big" href="/drafts/new">● {{ t("New draft — speak the facts", "नया प्रारूप — तथ्य बोलें") }}</a>
+
+<section id="today">
+  <h2>{{ t("Today's cases", "आज के केस") }} <span class="count">{{ n_today }}</span></h2>
+  <p class="sub">{{ today.strftime("%d.%m.%Y") }}</p>
+  {% for court, cases in by_court %}
+  <h3 class="court">{{ court }}</h3>
+  <ul class="cards">
+    {% for c in cases %}
+    <li><a href="/cases/{{ c.id }}"><strong>{{ c.title }}</strong><span class="meta">{{ c.case_type }} · {{ c.stage }}</span></a></li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="empty">{{ t("No cases listed today.", "आज कोई केस सूचीबद्ध नहीं है।") }}</p>
+  {% endfor %}
+</section>
+
+<section id="past-due">
+  <h2>{{ t("Past date, needs update", "तारीख निकल गई — अपडेट करें") }}</h2>
+  {% for c in past_due %}
+  <div class="card row">
+    <a href="/cases/{{ c.id }}"><strong>{{ c.title }}</strong><span class="meta">{{ c.court }} · {{ c.next_date.strftime("%d.%m.%Y") }}</span></a>
+    <form method="post" action="/cases/{{ c.id }}/refresh">
+      <button type="submit" class="small">{{ t("Refresh from eCourts (mock)", "eCourts (मॉक) से अपडेट") }}</button>
+    </form>
+  </div>
+  {% else %}
+  <p class="empty">{{ t("All cases are up to date.", "सभी केस अपडेट हैं।") }}</p>
+  {% endfor %}
+</section>
+
+<section id="deadlines">
+  <h2>{{ t("Deadlines in the next 7 days", "अगले 7 दिनों की समय-सीमाएँ") }}</h2>
+  {% if deadlines %}<p class="verify">{{ t("Computed by rule — verify before relying.", "नियम से गणना — भरोसा करने से पहले जाँचें (verify before relying).") }}</p>{% endif %}
+  <ul class="cards">
+    {% for d in deadlines %}
+    <li><a href="/cases/{{ d.case_id }}">
+      <strong>{{ d.due.strftime("%d.%m.%Y") }}</strong> · {{ t(d.label_en, d.label_hi) }}
+      {% if d.estimated %}<span class="est">(अनुमानित / estimated)</span>{% endif %}
+      <span class="meta">{{ titles.get(d.case_id, "") }}</span>
+    </a></li>
+    {% else %}
+    <li class="empty">{{ t("No deadlines this week.", "इस सप्ताह कोई समय-सीमा नहीं।") }}</li>
+    {% endfor %}
+  </ul>
+</section>
+
+<details class="more">
+  <summary>{{ t("All other cases", "अन्य सभी केस") }} ({{ upcoming|length + pre_lit|length }})</summary>
+  <ul class="cards">
+    {% for c in pre_lit %}
+    <li><a href="/cases/{{ c.id }}"><strong>{{ c.title }}</strong><span class="meta">{{ t("pre-litigation", "मुकदमा-पूर्व") }}</span></a></li>
+    {% endfor %}
+    {% for c in upcoming %}
+    <li><a href="/cases/{{ c.id }}"><strong>{{ c.title }}</strong><span class="meta">{{ c.court }} · {{ c.next_date.strftime("%d.%m.%Y") }}</span></a></li>
+    {% endfor %}
+  </ul>
+</details>
+
+<section class="tools">
+  <button type="button" class="secondary" disabled title="Telegram arrives in a later step">{{ t("Send briefing now (Telegram — coming soon)", "ब्रीफ़िंग अभी भेजें (टेलीग्राम — जल्द)") }}</button>
+  <form method="post" action="/reset">
+    <button type="submit" class="link danger">{{ t("Reset demo data", "डेमो डेटा रीसेट करें") }}</button>
+  </form>
+</section>
+{% endblock %}

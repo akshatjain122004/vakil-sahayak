@@ -1,0 +1,85 @@
+{% extends "base.html" %}
+{% block title %}{{ case.title }}{% endblock %}
+{% block content %}
+<a class="link" href="/">← {{ t("Dashboard", "डैशबोर्ड") }}</a>
+<h1>{{ case.title }}</h1>
+<p class="sub">{{ case.case_type }} · {{ case.stage }}{% if case.court %} · {{ case.court }}{% endif %}</p>
+{% include "_flash.html" %}
+
+<dl class="facts">
+  <dt>{{ t("Next date", "अगली तारीख") }}</dt>
+  <dd>{% if case.next_date %}<strong>{{ case.next_date.strftime("%d.%m.%Y") }}</strong>{% if case.next_date < today %} <span class="est">{{ t("passed", "निकल गई") }}</span>{% endif %}{% else %}—{% endif %}</dd>
+  <dt>CNR</dt>
+  <dd>{{ case.cnr or "—" }}</dd>
+</dl>
+
+{% if not case.cnr %}
+<form method="post" action="/cases/{{ case.id }}/cnr" class="inline">
+  <label class="label" for="cnr">{{ t("Add CNR to track this case", "केस ट्रैक करने हेतु सीएनआर जोड़ें") }}</label>
+  <input id="cnr" name="cnr" maxlength="20" placeholder="RJUD010012342026" value="{{ form.get('cnr', '') }}" autocapitalize="characters">
+  <button type="submit" class="secondary">{{ t("Save CNR", "सीएनआर सहेजें") }}</button>
+</form>
+{% endif %}
+
+<section class="card">
+  <h2>{{ t("Client", "मुवक्किल") }}</h2>
+  <p><strong>{{ client.name }}</strong><br>
+    {{ client.phone or t("No phone yet", "फ़ोन नंबर नहीं") }} · {{ "WhatsApp" if client.preferred_channel == "whatsapp" else "Telegram" }}</p>
+  <a class="link" href="/clients/{{ client.id }}">{{ t("Edit phone / channel", "फ़ोन / माध्यम बदलें") }}</a>
+</section>
+
+{% if case.cnr %}
+<form method="post" action="/cases/{{ case.id }}/refresh">
+  <button type="submit" class="secondary">{{ t("Refresh from eCourts (mock)", "eCourts (मॉक) से अपडेट") }}</button>
+</form>
+{% endif %}
+
+<section>
+  <h2>{{ t("Simulate a hearing", "सुनवाई दर्ज करें (सिमुलेशन)") }}</h2>
+  <form method="post" action="/cases/{{ case.id }}/hearing" class="stack">
+    <label class="label" for="next_date">{{ t("Next date", "अगली तारीख") }}</label>
+    <input type="date" id="next_date" name="next_date" value="{{ form.get('next_date', '') }}" required>
+    <label class="label" for="stage">{{ t("Stage", "चरण") }}</label>
+    <input id="stage" name="stage" value="{{ form.get('stage', case.stage) }}" required>
+    <label class="label" for="outcome">{{ t("What happened today", "आज क्या हुआ") }}</label>
+    <input id="outcome" name="outcome" value="{{ form.get('outcome', '') }}" placeholder="Adjourned at request of opposite party" required>
+    <button type="submit" class="primary">{{ t("Record hearing", "सुनवाई दर्ज करें") }}</button>
+  </form>
+</section>
+
+<section>
+  <h2>{{ t("Deadlines", "समय-सीमाएँ") }}</h2>
+  {% if deadlines %}
+  <p class="verify">{{ t("Computed by rule — verify before relying.", "नियम से गणना — भरोसा करने से पहले जाँचें (verify before relying).") }}</p>
+  <ul class="cards">
+    {% for d in deadlines %}
+    <li><strong>{{ d.due.strftime("%d.%m.%Y") }}</strong> · {{ t(d.label_en, d.label_hi) }}
+      {% if d.estimated %}<span class="est">(अनुमानित / estimated)</span>{% endif %}
+      {% if d.filing_allowed_on and d.filing_allowed_on != d.due %}<span class="filing">{{ t("Holiday: may be filed on", "अवकाश: दायर कर सकते हैं") }} {{ d.filing_allowed_on.strftime("%d.%m.%Y") }}</span>{% endif %}
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="empty">{{ t("No deadlines.", "कोई समय-सीमा नहीं।") }}</p>{% endif %}
+</section>
+
+<section>
+  <h2>{{ t("Hearings", "सुनवाई") }}</h2>
+  <ul class="cards">
+    {% for h in hearings %}
+    <li><strong>{{ h.date.strftime("%d.%m.%Y") }}</strong> · {{ h.stage }}<span class="meta">{{ h.outcome }}{% if h.next_date %} → {{ h.next_date.strftime("%d.%m.%Y") }}{% endif %}</span></li>
+    {% else %}
+    <li class="empty">{{ t("No hearings recorded yet.", "अभी कोई सुनवाई दर्ज नहीं।") }}</li>
+    {% endfor %}
+  </ul>
+</section>
+
+<section>
+  <h2>{{ t("Drafts", "प्रारूप") }}</h2>
+  <ul class="cards">
+    {% for d in drafts %}
+    <li><a href="/drafts/{{ d.id }}">{{ d.doc_type.replace("_", " ") }} · {{ d.language }} · {{ d.status }}</a></li>
+    {% endfor %}
+  </ul>
+  <a class="secondary" href="/drafts/new?case_id={{ case.id }}">{{ t("New draft for this case", "इस केस के लिए नया प्रारूप") }}</a>
+</section>
+{% endblock %}

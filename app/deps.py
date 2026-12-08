@@ -1,4 +1,5 @@
 """Overridable dependencies for external services (fakes are injected in tests)."""
+from datetime import date
 from functools import lru_cache
 
 import httpx
@@ -6,6 +7,7 @@ import openai
 from fastapi import Depends
 
 from app.cases.source import CaseSource, MockCaseSource
+from app.clock import today_ist
 from app.config import Settings, get_settings
 from app.drafting.llm import FactExtractor, NarrativeWriter
 from app.stt.sarvam import SarvamTranscriber
@@ -40,3 +42,8 @@ def get_extractor(settings: Settings = Depends(get_settings)) -> FactExtractor:
 
 def get_narrative_writer(settings: Settings = Depends(get_settings)) -> NarrativeWriter:
     return NarrativeWriter(_openai(settings.openai_api_key), settings.openai_model)
+
+
+def get_today() -> date:
+    """Today in IST. A dependency so tests can pin the date."""
+    return today_ist()

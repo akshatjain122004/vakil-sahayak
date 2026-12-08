@@ -3,7 +3,7 @@
 {% block content %}
 <h1>{{ t("New draft", "नया प्रारूप") }}</h1>
 {% include "drafts/_error.html" %}
-<p class="privacy">{{ t("Demo only: please don't use real client names or numbers.", "केवल डेमो: असली मुवक्किल के नाम या नंबर न डालें।") }}</p>
+<p class="privacy">{% include "_privacy.html" %}</p>
 
 <form method="post" action="/drafts" id="draft-form" class="stack">
   <label class="label" for="doc_type">{{ t("Document", "दस्तावेज़") }}</label>

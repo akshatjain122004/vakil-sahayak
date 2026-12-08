@@ -7,10 +7,10 @@ from itsdangerous import BadSignature, TimestampSigner
 from sqlmodel import Session, delete, select
 
 from app.cases.source import CaseSource
-from app.clock import today_ist, utcnow
+from app.clock import utcnow
 from app.config import Settings, get_settings
 from app.db import get_session
-from app.deps import get_case_source
+from app.deps import get_case_source, get_today
 from app.models import Advocate, BriefingLog, Case, Client, Deadline, Draft, Hearing, Usage
 
 COOKIE_NAME = "vs_ws"
@@ -66,6 +66,7 @@ def get_workspace(
     session: Session = Depends(get_session),
     settings: Settings = Depends(get_settings),
     source: CaseSource = Depends(get_case_source),
+    today: date = Depends(get_today),
 ) -> Advocate:
     advocate = None
     raw = request.cookies.get(COOKIE_NAME)
@@ -76,7 +77,7 @@ def get_workspace(
         except BadSignature:
             advocate = None
     if advocate is None:
-        advocate = create_workspace(session, source, today_ist())
+        advocate = create_workspace(session, source, today)
         _issue_cookie(request, advocate, settings)
     advocate.last_seen_at = utcnow()
     session.add(advocate)
