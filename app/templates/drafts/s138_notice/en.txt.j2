@@ -1,0 +1,32 @@
+[[center,bold]]LEGAL NOTICE
+[[center]](Under Section 138 read with Section 142 of the Negotiable Instruments Act, 1881)
+[[center]]By Registered A.D. / Speed Post
+
+[[right]]Date: {{ today | fmt_date }}
+
+To,
+{{ f.drawer_name }}
+{{ f.drawer_address }}
+
+[[bold]]Subject: Demand notice for dishonour of cheque no. {{ f.cheque_number }} dated {{ f.cheque_date | fmt_date }} for {{ amount_inr }}
+
+Sir/Madam,
+
+Under instructions from and on behalf of my client, {{ f.complainant_name }}, resident of {{ f.complainant_address }} (hereinafter "my client"), I hereby serve upon you the following legal notice:
+
+1. That you issued cheque no. {{ f.cheque_number }} dated {{ f.cheque_date | fmt_date }} for a sum of {{ amount_inr }} ({{ amount_words }}), drawn on {{ f.bank_name }}{% if f.bank_branch %}, {{ f.bank_branch }}{% endif %}, in favour of my client.
+
+2. {{ n.liability_paragraph }}
+
+3. That on your assurance that the cheque would be honoured on presentation, my client presented the said cheque{% if f.presentation_date %} on {{ f.presentation_date | fmt_date }}{% endif %} through his/her banker. The said cheque was returned unpaid by the bank vide return memo dated {{ f.memo_date | fmt_date }} with the remark "{{ f.return_reason }}".
+
+4. That the dishonour of the said cheque for the above reason constitutes an offence punishable under Section 138 of the Negotiable Instruments Act, 1881.
+
+5. I, therefore, through this notice call upon you to pay the said amount of {{ amount_inr }} ({{ amount_words }}) to my client within 15 (fifteen) days of receipt of this notice.
+
+6. Please take notice that if you fail to make the said payment within the stipulated period, my client shall be constrained to initiate criminal proceedings against you under Section 138 read with Section 142 of the Negotiable Instruments Act, 1881, besides such civil proceedings as may be advised, entirely at your risk as to costs and consequences.
+
+A copy of this notice has been retained in my office for record and further action.
+
+[[right]]{{ f.advocate_name }}
+[[right]]Advocate for {{ f.complainant_name }}
