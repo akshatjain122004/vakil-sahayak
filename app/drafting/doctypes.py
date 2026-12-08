@@ -149,7 +149,7 @@ DOC_TYPES: dict[str, DocType] = {
 @dataclass
 class FactIssue:
     field: str
-    code: Literal["missing", "future_date", "order"]
+    code: Literal["missing", "future_date", "order", "invalid"]
     message_en: str
     message_hi: str
 

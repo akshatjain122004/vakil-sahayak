@@ -1,7 +1,14 @@
 """Overridable dependencies for external services (fakes are injected in tests)."""
 from functools import lru_cache
 
+import httpx
+import openai
+from fastapi import Depends
+
 from app.cases.source import CaseSource, MockCaseSource
+from app.config import Settings, get_settings
+from app.drafting.llm import FactExtractor, NarrativeWriter
+from app.stt.sarvam import SarvamTranscriber
 
 
 @lru_cache
@@ -11,3 +18,25 @@ def _case_source() -> MockCaseSource:
 
 def get_case_source() -> CaseSource:
     return _case_source()
+
+
+@lru_cache
+def _openai(api_key: str) -> openai.OpenAI:
+    return openai.OpenAI(api_key=api_key or "missing", timeout=60, max_retries=1)
+
+
+@lru_cache
+def _sarvam(api_key: str, model: str) -> SarvamTranscriber:
+    return SarvamTranscriber(api_key, model, httpx.Client())
+
+
+def get_transcriber(settings: Settings = Depends(get_settings)) -> SarvamTranscriber:
+    return _sarvam(settings.sarvam_api_key, settings.sarvam_model)
+
+
+def get_extractor(settings: Settings = Depends(get_settings)) -> FactExtractor:
+    return FactExtractor(_openai(settings.openai_api_key), settings.openai_model)
+
+
+def get_narrative_writer(settings: Settings = Depends(get_settings)) -> NarrativeWriter:
+    return NarrativeWriter(_openai(settings.openai_api_key), settings.openai_model)

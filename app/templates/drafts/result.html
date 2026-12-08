@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}Draft{% endblock %}
+{% block content %}
+<p class="review">{{ label_hi }} · {{ label_en }}</p>
+<h1>{{ dt.label_hi }}</h1>
+<p class="sub">{{ dt.label_en }}{% if case %} · {{ case.title }}{% endif %}</p>
+
+<div class="actions">
+  <a class="primary" href="/drafts/{{ draft.id }}/docx?lang={{ draft.language }}">{{ t("Download (.docx)", "डाउनलोड (.docx)") }}</a>
+  <a class="secondary" href="/drafts/{{ draft.id }}/docx?lang={{ other }}">
+    {{ t("Generate in other language", "दूसरी भाषा में बनाएँ") }} ({{ "English" if other == "en" else "हिंदी" }})
+  </a>
+  <a class="link" href="/drafts/{{ draft.id }}/confirm">{{ t("Edit facts", "तथ्य बदलें") }}</a>
+</div>
+
+{% if timeline %}
+<section class="timeline">
+  <h2>{{ t("Section 138 timeline", "धारा 138 समय-सीमा") }}</h2>
+  <p class="verify">{{ t("Computed by rule, not by AI — verify before relying.", "नियम से गणना, एआई से नहीं — भरोसा करने से पहले जाँचें (verify before relying).") }}</p>
+  {% if "cheque_stale" in timeline.warnings %}<p class="alert">{{ t("Cheque presented more than 3 months after its date: it may be stale.", "चेक अपनी तिथि से 3 माह बाद प्रस्तुत हुआ — कालातीत हो सकता है।") }}</p>{% endif %}
+  {% if "notice_late" in timeline.warnings %}<p class="alert">{{ t("The 30-day window to send the notice has passed.", "सूचना भेजने की 30 दिन की अवधि बीत चुकी है।") }}</p>{% endif %}
+  {% if "notice_deadline_passed" in timeline.warnings %}<p class="alert">{{ t("The last day to send the notice has passed.", "सूचना भेजने की अंतिम तिथि बीत चुकी है।") }}</p>{% endif %}
+  <table>
+    <tbody>
+    {% for it in timeline.items %}
+      <tr>
+        <th scope="row">{{ it.label_hi }}<span class="gloss">{{ it.label_en }}</span></th>
+        <td>
+          <strong>{{ it.due.strftime("%d.%m.%Y") }}</strong>
+          {% if it.estimated %}<span class="est">(अनुमानित / estimated)</span>{% endif %}
+          {% if it.filing_allowed_on and it.filing_allowed_on != it.due %}
+          <span class="filing">{{ t("Holiday: may be filed on", "अवकाश: दायर कर सकते हैं") }} {{ it.filing_allowed_on.strftime("%d.%m.%Y") }}</span>
+          {% endif %}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="hint">{{ t("Estimated dates assume delivery 7 days after dispatch.", "अनुमानित तिथियाँ भेजने के 7 दिन बाद प्राप्ति मानकर हैं।") }}</p>
+  <a class="secondary" href="/drafts/{{ draft.id }}/ics">{{ t("Add to calendar (.ics)", "कैलेंडर में जोड़ें (.ics)") }}</a>
+</section>
+{% endif %}
+
+<section class="preview">
+  <h2>{{ t("Preview", "पूर्वावलोकन") }}</h2>
+  <pre lang="{{ draft.language }}">{{ text | plain }}</pre>
+</section>
+{% endblock %}

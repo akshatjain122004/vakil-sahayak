@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="{{ ui_lang }}">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Vakil Sahayak{% endblock %} · वकील सहायक</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Serif:wght@600;700&display=swap">
+  <link rel="stylesheet" href="/static/app.css">
+  <script src="https://unpkg.com/htmx.org@2.0.4" defer></script>
+</head>
+<body>
+  <header class="top">
+    <a href="/" class="brand">वकील सहायक <span class="gloss">Vakil Sahayak</span></a>
+  </header>
+  <main class="page">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="foot">
+    {{ t("Demo only. Do not enter real client data. Voice clips are not stored after transcription.",
+         "केवल डेमो। असली मुवक्किल की जानकारी न डालें। आवाज़ रिकॉर्डिंग लिखित रूप में बदलने के बाद रखी नहीं जाती।") }}
+  </footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

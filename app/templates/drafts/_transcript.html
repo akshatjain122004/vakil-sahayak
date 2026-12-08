@@ -1,0 +1,6 @@
+<div id="transcript-box">
+  {% include "drafts/_error.html" %}
+  {% if error %}<p class="hint">{{ t("Record again, or type the facts instead.", "फिर से रिकॉर्ड करें, या तथ्य टाइप करें (type the facts instead).") }}</p>{% endif %}
+  <label for="transcript" class="label">{{ t("Facts (edit freely)", "तथ्य (सुधार सकते हैं)") }}</label>
+  <textarea name="transcript" id="transcript" rows="8" placeholder="Suresh Jain ka cheque, dhai lakh, Mahesh Kumar ne diya tha…">{{ transcript }}</textarea>
+</div>

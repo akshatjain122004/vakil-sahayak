@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}New draft{% endblock %}
+{% block content %}
+<h1>{{ t("New draft", "नया प्रारूप") }}</h1>
+{% include "drafts/_error.html" %}
+<p class="privacy">{{ t("Demo only: please don't use real client names or numbers.", "केवल डेमो: असली मुवक्किल के नाम या नंबर न डालें।") }}</p>
+
+<form method="post" action="/drafts" id="draft-form" class="stack">
+  <label class="label" for="doc_type">{{ t("Document", "दस्तावेज़") }}</label>
+  <select name="doc_type" id="doc_type">
+    {% for dt in doc_types %}
+    <option value="{{ dt.key }}" {% if dt.key == doc_type %}selected{% endif %}>{{ dt.label_hi }} · {{ dt.label_en }}</option>
+    {% endfor %}
+  </select>
+
+  <fieldset class="seg">
+    <legend class="label">{{ t("Draft language", "प्रारूप की भाषा") }}</legend>
+    <label><input type="radio" name="language" value="hi" {% if language == "hi" %}checked{% endif %}> हिंदी</label>
+    <label><input type="radio" name="language" value="en" {% if language == "en" %}checked{% endif %}> English</label>
+  </fieldset>
+
+  <label class="label" for="case_id">{{ t("Matter", "मामला") }}</label>
+  <select name="case_id" id="case_id">
+    <option value="">{{ "नया मामला · New matter" }}</option>
+    {% for c in cases %}
+    <option value="{{ c.id }}" {% if c.id == case_id %}selected{% endif %}>{{ c.title }}{% if c.cnr %} · {{ c.cnr }}{% endif %}</option>
+    {% endfor %}
+  </select>
+
+  <div class="recorder" id="recorder">
+    <button type="button" class="rec" id="rec-btn" aria-pressed="false">
+      <span class="dot"></span>
+      <span id="rec-label">{{ t("Record facts", "तथ्य बोलें") }}</span>
+    </button>
+    <p class="countdown" id="countdown" hidden>90</p>
+    <p class="hint" id="rec-status" aria-live="polite">{{ t("Up to 90 seconds, Hindi, English or Hinglish.", "अधिकतम 90 सेकंड — हिंदी, अंग्रेज़ी या हिंग्लिश।") }}</p>
+  </div>
+
+  {% include "drafts/_transcript.html" %}
+
+  <button type="submit" class="primary">{{ t("Extract facts", "तथ्य निकालें") }}</button>
+</form>
+{% endblock %}
+{% block scripts %}<script src="/static/record.js" defer></script>{% endblock %}

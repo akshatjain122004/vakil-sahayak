@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Confirm facts{% endblock %}
+{% block content %}
+<h1>{{ t("Confirm facts", "तथ्यों की पुष्टि करें") }}</h1>
+<p class="sub">{{ dt.label_hi }} · {{ dt.label_en }}</p>
+{% include "drafts/_error.html" %}
+{% if issues %}
+<p class="alert" role="alert">{{ t("Please fix the fields marked in red.", "लाल रंग से चिह्नित जानकारी ठीक करें।") }}</p>
+{% endif %}
+
+<form method="post" action="/drafts/{{ draft.id }}/confirm" class="stack">
+  {% for r in rows %}
+  <div class="field{% if r.issues %} missing{% endif %}">
+    <label for="f-{{ r.name }}">{{ r.hi }} <span class="gloss">{{ r.en }}</span>{% if r.required %} <span class="req">*</span>{% endif %}</label>
+    {% if r.kind == "date" %}
+    <input type="date" id="f-{{ r.name }}" name="{{ r.name }}" value="{{ r.value }}">
+    {% elif r.kind == "number" %}
+    <input type="text" inputmode="numeric" id="f-{{ r.name }}" name="{{ r.name }}" value="{{ r.value }}">
+    {% elif r.kind == "long" %}
+    <textarea id="f-{{ r.name }}" name="{{ r.name }}" rows="3">{{ r.value }}</textarea>
+    {% elif r.kind == "choice" %}
+    <select id="f-{{ r.name }}" name="{{ r.name }}">
+      <option value="">—</option>
+      {% for c in r.choices %}<option value="{{ c }}" {% if c == r.value %}selected{% endif %}>{{ c }}</option>{% endfor %}
+    </select>
+    {% else %}
+    <input type="{{ 'tel' if r.name == 'client_phone' else 'text' }}" id="f-{{ r.name }}" name="{{ r.name }}" value="{{ r.value }}">
+    {% endif %}
+    {% for i in r.issues %}<p class="err">{{ i.message_hi }} · {{ i.message_en }}</p>{% endfor %}
+  </div>
+  {% endfor %}
+
+  <details class="transcript">
+    <summary>{{ t("What you said", "आपने क्या कहा") }}</summary>
+    <p>{{ draft.transcript }}</p>
+  </details>
+
+  <button type="submit" class="primary">{{ t("Generate draft", "प्रारूप बनाएँ") }}</button>
+</form>
+{% endblock %}

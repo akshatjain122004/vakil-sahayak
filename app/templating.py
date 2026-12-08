@@ -1,0 +1,29 @@
+"""Jinja2 page templates, with a tiny bilingual helper: t(en, hi)."""
+from pathlib import Path
+
+from fastapi.templating import Jinja2Templates
+from jinja2 import pass_context
+from markupsafe import Markup, escape
+
+templates = Jinja2Templates(directory=str(Path(__file__).resolve().parent / "templates"))
+
+
+@pass_context
+def t(ctx, en: str, hi: str) -> Markup:
+    """UI text in the workspace language. Hindi mode keeps a small English gloss underneath."""
+    if ctx.get("ui_lang", "hi") == "hi":
+        return Markup(f'{escape(hi)} <span class="gloss">{escape(en)}</span>')
+    return Markup(escape(en))
+
+
+templates.env.globals["t"] = t
+
+
+def plain(text: str) -> str:
+    """Draft text without the [[center]]/[[right]]/[[bold]] line markup, for the on-screen preview."""
+    from app.drafting.render import _MARKUP
+
+    return "\n".join(_MARKUP.sub("", line) for line in text.splitlines())
+
+
+templates.env.filters["plain"] = plain

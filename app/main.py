@@ -1,6 +1,9 @@
 from contextlib import asynccontextmanager
 
+from pathlib import Path
+
 from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy.engine import Engine
 
 from app import db
@@ -27,9 +30,11 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
         apply_cookie(request, response, settings)
         return response
 
-    from app.routes import pages
+    from app.routes import drafts, pages
+    app.mount("/static", StaticFiles(directory=Path(__file__).resolve().parent / "static"), name="static")
     app.include_router(workspace_router)
     app.include_router(pages.router)
+    app.include_router(drafts.router)
 
     @app.get("/healthz")
     def healthz() -> dict:
