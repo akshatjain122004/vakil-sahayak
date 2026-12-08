@@ -53,3 +53,9 @@ def test_docx_markup_prefix_removed_and_bold():
     assert heading.alignment == WD_ALIGN_PARAGRAPH.CENTER
     assert all(r.bold for r in heading.runs)
     assert not any("[[" in p.text for p in d.paragraphs)
+
+
+def test_docx_bold_applies_to_devanagari():
+    d = _open(render_docx("[[center,bold]]शपथ पत्र", "hi"))
+    run = next(p for p in d.paragraphs if p.text == "शपथ पत्र").runs[0]
+    assert run._element.rPr.find(qn("w:bCs")) is not None

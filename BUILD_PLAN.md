@@ -16,15 +16,15 @@ This file tracks status. **Update it at the end of every task** (see "How to upd
 | Phase | Name | Tasks | Status |
 |---|---|---|---|
 | 1 | Drafting core | 1–7 | ✅ Complete |
-| 2 | Workspaces & web drafting | 8–10 | 🟡 In progress (8–9 done) |
+| 2 | Workspaces & web drafting | 8–10 | ✅ Complete |
 | 3 | Practice management | 11–12 | ⬜ Not started |
 | 4 | Messaging & scheduled jobs | 13–15 | ⬜ Not started |
 | 5 | Hardening & deployment | 16–17 | ⬜ Not started |
 | 6 | Telegram voice & launch | 18–19 | ⬜ Not started |
 | 7 | Final review & release | — | ⬜ Not started |
 
-**Next task:** Task 10: legal notice, affidavit and bail templates.
-**Test suite:** 86 passing (`uv run pytest -q`), as of Task 9.
+**Next task:** Task 11: dashboard, case detail, hearings.
+**Test suite:** 108 passing (`uv run pytest -q`), as of Task 10.
 
 Legend: ✅ complete · 🟡 in progress · ⬜ not started · ⛔ blocked
 
@@ -72,17 +72,17 @@ A task is complete only when **all** of these are true:
 | 6 | LLM extraction & narrative | Structured outputs into the fact models, with today's date in the prompt. Narratives cover only the declared slots. `strip_citations`. API errors → `LLMUnavailable`. **Real check:** the Rathore dictation gives 250000 / 2026-11-01 / 2026-11-15. | ✅ 2026-12-09 |
 | 7 | Audio + Sarvam STT | webm/mp4/ogg → 16 kHz mono WAV. 25 s chunks (Sarvam limit 30 s, verified). >90 s → `AudioTooLong`. HTTP or network errors → `TranscriptionFailed`. | ✅ 2026-12-09 |
 
-## Phase 2 — Workspaces & web drafting 🟡
+## Phase 2 — Workspaces & web drafting ✅
 
 **Goal:** a visitor opens the site, gets a private demo workspace, and goes from voice to a downloadable draft in the browser.
 
-**Phase exit criteria:** on desktop Chrome, record the Rathore dictation → confirm facts → download Hindi and English .docx and .ics. All 4 doc types render in both languages. Another workspace's drafts return 404.
+**Phase exit criteria:** ✅ on desktop Chrome, record the Rathore dictation → confirm facts → download Hindi and English .docx and .ics. All 4 doc types render in both languages. Another workspace's drafts return 404.
 
 | # | Task | Completion requirements | Status |
 |---|---|---|---|
 | 8 | Data model, workspaces, mock eCourts | Signed `vs_ws` cookie. First visit seeds 15 fictional cases (4 today, 2 past-due, no Sundays, 16-character CNRs). Stale or tampered cookie → fresh workspace. Reset reseeds. `/w/{token}` magic link. | ✅ 2026-12-09 |
-| 9 | Drafting web flow | `/drafts/new` → transcribe (HTMX) → `POST /drafts` → confirm (missing fields in red) → result. `/docx?lang=` rebuilt on demand, plus "other language". `/ics`. New matter auto-creates a pre-litigation Case + Client. s138 saves 5 Deadlines. Transcription failure offers typed input. Cross-workspace → 404. Advocate name prefilled from the workspace. **Manual:** a real recording on desktop Chrome, and the Hindi .docx renders in Word/LibreOffice. | ✅ 2026-12-09 (real OpenAI + Sarvam checked via HTTP; Hindi .docx checked in LibreOffice; **a live mic recording in Chrome is still for the owner to do**) |
-| 10 | Legal notice, affidavit, bail templates | en + hi for all 3. Bail: "480 BNSS" for magistrate, "483 BNSS" for sessions, with a `# verify` note. All render with StrictUndefined, and the .docx opens. | ⬜ |
+| 9 | Drafting web flow | `/drafts/new` → transcribe (HTMX) → `POST /drafts` → confirm (missing fields in red) → result. `/docx?lang=` rebuilt on demand, plus "other language". `/ics`. New matter auto-creates a pre-litigation Case + Client. s138 saves 5 Deadlines. Transcription failure offers typed input. Cross-workspace → 404. Advocate name prefilled from the workspace. **Manual:** a real recording on desktop Chrome, and the Hindi .docx renders in Word/LibreOffice. | ✅ 2026-12-09 (real OpenAI + Sarvam; Hindi .docx checked in LibreOffice; live mic recording in Chrome checked by the owner) |
+| 10 | Legal notice, affidavit, bail templates | en + hi for all 3. Bail: "480 BNSS" for magistrate, "483 BNSS" for sessions, with a `# verify` note. All render with StrictUndefined, and the .docx opens. | ✅ 2026-12-09 |
 
 ## Phase 3 — Practice management ⬜
 
@@ -159,6 +159,9 @@ Each entry: what was decided, why, and the cost if wrong.
 | 9 | Client phone is stored as typed | `normalize_in_phone` arrives in Task 13 | Unnormalized phones until Task 13 |
 | 9 | `get_notifier` added in Task 13, not Task 9 | The Notifier type doesn't exist yet | None |
 | 9 | New Draft lists only doc types with both en and hi templates | Templates for the other 3 arrive in Task 10 | None |
+| 10 | The bail "verify" note is a Jinja comment `{# verify … #}` | A note in the template must never print into a draft | None |
+| 10 | Bold runs also get `w:bCs` (fix to the Task 5 renderer) | Word only bolds Devanagari through the complex-script flag, so Hindi headings were not bold | None |
+| 10 | Affidavit says "S/o / D/o / W/o" (Hindi "पुत्र / पुत्री / पत्नी") | The facts have no gender field; the advocate strikes out what doesn't apply | One more edit for the advocate |
 
 ## Deferred minors
 

@@ -1,0 +1,44 @@
+{# verify: Section 480 BNSS = bail by a court other than the High Court or Court of Session (magistrate);
+   Section 483 BNSS = special powers of the High Court / Court of Session. Re-check against the bare act. #}
+{% set section = "483" if f.bail_kind == "sessions" else "480" %}
+[[center,bold]]IN THE COURT OF {{ f.court_name | upper }}
+
+[[center]]Bail Application No. ______ of {{ today.year }}
+
+{{ f.accused_name }}, S/o {{ f.relation_name }}, aged about {{ f.age }} years, resident of {{ f.address }}
+[[right]]…Applicant / Accused
+
+[[center]]Versus
+
+State (through Police Station {{ f.police_station }}, District {{ f.district }})
+[[right]]…Respondent
+
+[[bold]]FIR No. {{ f.fir_number }}{% if f.fir_year %}/{{ f.fir_year }}{% endif %}, Police Station {{ f.police_station }}, District {{ f.district }}
+[[bold]]Offence(s): {{ f.sections }}
+
+[[center,bold]]APPLICATION FOR REGULAR BAIL UNDER SECTION {{ section }} OF THE BHARATIYA NAGARIK SURAKSHA SANHITA, 2023
+
+May it please the Hon'ble Court,
+
+The applicant above named most respectfully submits as under:
+
+1. That the applicant has been arrested in connection with the above FIR registered at Police Station {{ f.police_station }} for the alleged offence(s) under {{ f.sections }}{% if f.arrest_date %}, and has been in custody since {{ f.arrest_date | fmt_date }}{% endif %}.
+
+2. That the applicant seeks bail on the following, amongst other, grounds:
+
+{{ n.grounds }}
+
+3. That the applicant undertakes to abide by all such terms and conditions as this Hon'ble Court may impose, to appear on every date of hearing, not to tamper with evidence or influence witnesses, and not to leave the jurisdiction without the leave of this Hon'ble Court.
+
+[[bold]]PRAYER
+
+It is, therefore, most respectfully prayed that this Hon'ble Court may be pleased to release the applicant on bail in the above case, on such terms and conditions as it may deem fit, in the interest of justice.
+
+[[right]]Applicant / Accused
+[[right]]Through Counsel
+
+Place: {{ f.district }}
+Date: {{ today | fmt_date }}
+
+[[right]]{{ f.advocate_name }}
+[[right]]Advocate for the Applicant

@@ -179,3 +179,26 @@ def test_transcribe_too_long(client, fakes):
     fakes["transcriber"] = FakeTranscriber(error=AudioTooLong(120, 90))
     r = client.post("/drafts/transcribe", files={"audio": ("a.webm", b"x", "audio/webm")})
     assert r.status_code == 200 and "90" in r.text
+
+
+@pytest.mark.parametrize("doc_type,title", [
+    ("legal_notice", "Ramesh Agarwal vs Kailash Traders (pre-litigation)"),
+    ("affidavit", "Sunita Sharma — Affidavit (pre-litigation)"),
+    ("bail_application", "State vs Vikram Singh (bail)"),
+])
+def test_other_doc_types_flow(client, fakes, session, doc_type, title):
+    from tests.drafting.sample_facts import FACTS
+    fakes["extractor"].drop = ()
+    assert f'value="{doc_type}"' in client.get("/drafts/new").text
+    draft_id = _new_draft(client, doc_type=doc_type, language="en")
+    data = {k: ("" if v is None else str(v)) for k, v in FACTS[doc_type].model_dump().items()}
+    r = client.post(f"/drafts/{draft_id}/confirm", data=data, follow_redirects=False)
+    assert r.status_code == 303, r.text
+    draft = session.get(Draft, draft_id)
+    assert session.get(Case, draft.case_id).title == title
+    assert session.exec(select(Deadline).where(Deadline.draft_id == draft_id)).all() == []
+    page = client.get(f"/drafts/{draft_id}").text
+    assert "verify before relying" not in page and "Draft — for advocate review" in page
+    assert client.get(f"/drafts/{draft_id}/ics").status_code == 404
+    d = docx.Document(io.BytesIO(client.get(f"/drafts/{draft_id}/docx?lang=hi").content))
+    assert d.paragraphs[0].text.startswith(REVIEW_LABEL_EN)

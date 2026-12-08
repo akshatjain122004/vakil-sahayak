@@ -98,6 +98,8 @@ def render_docx(text: str, lang: str) -> bytes:
             r = p.add_run(line)
             r.bold = "bold" in flags
             _set_fonts(r, lang)
+            if r.bold:  # Word bolds complex scripts (Devanagari) only via w:bCs
+                r._element.get_or_add_rPr().append(OxmlElement("w:bCs"))
 
     buf = io.BytesIO()
     doc.save(buf)

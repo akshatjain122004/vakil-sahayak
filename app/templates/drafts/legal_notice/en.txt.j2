@@ -1,0 +1,30 @@
+[[center,bold]]LEGAL NOTICE
+[[center]](For recovery of money)
+[[center]]By Registered A.D. / Speed Post
+
+[[right]]Date: {{ today | fmt_date }}
+
+To,
+{{ f.recipient_name }}
+{{ f.recipient_address }}
+
+[[bold]]Subject: Legal notice for recovery of {{ amount_inr }} towards {{ f.transaction_basis }}
+
+Sir/Madam,
+
+Under instructions from and on behalf of my client, {{ f.sender_name }}, resident of {{ f.sender_address }} (hereinafter "my client"), I hereby serve upon you the following legal notice:
+
+1. That my client and you had dealings with each other in respect of {{ f.transaction_basis }}{% if f.transaction_date %}, on or about {{ f.transaction_date | fmt_date }}{% endif %}.
+
+{{ n.facts_paragraphs }}
+
+2. That a sum of {{ amount_inr }} ({{ amount_words }}) is legally due and payable by you to my client, and despite repeated requests you have failed and neglected to pay the same.
+
+3. I, therefore, through this notice call upon you to pay the said sum of {{ amount_inr }} ({{ amount_words }}) to my client within {{ f.demand_days }} days of receipt of this notice.
+
+4. Please take notice that if you fail to make the said payment within the stipulated period, my client shall be constrained to initiate appropriate civil and/or criminal proceedings against you for recovery of the said amount along with interest and costs, entirely at your risk as to costs and consequences.
+
+A copy of this notice has been retained in my office for record and further action.
+
+[[right]]{{ f.advocate_name }}
+[[right]]Advocate for {{ f.sender_name }}
