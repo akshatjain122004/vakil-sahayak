@@ -1,0 +1,168 @@
+# Vakil Sahayak — Build Plan
+
+Hindi-first, voice-first AI assistant for district-court advocates.
+Deployed free on Render + Neon + cron-job.org.
+
+- **Design spec (the authority):** `docs/superpowers/specs/2026-12-09-advocate-assistant-design.md`
+- **Detailed task plan** (exact interfaces, test cases, commands): `docs/superpowers/plans/2026-12-09-vakil-sahayak.md`
+- **Repo:** https://github.com/akshatjain122004/vakil-sahayak. Work happens on branch `feat/mvp`.
+
+This file tracks status. **Update it at the end of every task** (see "How to update" at the bottom).
+
+---
+
+## Status at a glance
+
+| Phase | Name | Tasks | Status |
+|---|---|---|---|
+| 1 | Drafting core | 1–7 | ✅ Complete |
+| 2 | Workspaces & web drafting | 8–10 | 🟡 In progress (8 done) |
+| 3 | Practice management | 11–12 | ⬜ Not started |
+| 4 | Messaging & scheduled jobs | 13–15 | ⬜ Not started |
+| 5 | Hardening & deployment | 16–17 | ⬜ Not started |
+| 6 | Telegram voice & launch | 18–19 | ⬜ Not started |
+| 7 | Final review & release | — | ⬜ Not started |
+
+**Next task:** Task 9: drafting web flow.
+**Test suite:** 62 passing (`uv run pytest -q`), as of Task 8.
+
+Legend: ✅ complete · 🟡 in progress · ⬜ not started · ⛔ blocked
+
+---
+
+## Definition of done (applies to every task)
+
+A task is complete only when **all** of these are true:
+
+1. Its tests were written first and **watched fail** before the code existed (TDD).
+2. Every test the detailed plan names for the task exists and passes.
+3. The **full suite** passes: `uv run pytest -q` shows 0 failures.
+4. Every `Expected:` line in the detailed plan was checked against real output, including the manual checks against real APIs where listed.
+5. Nothing breaks the **safety invariants** below.
+6. Any deviation from the plan is recorded in the **Decision log** at the bottom.
+7. The work is committed on `feat/mvp` with the plan's commit message plus the co-author line, and pushed.
+8. This file is updated: task status, completion date, test count and "Next task".
+
+## Safety invariants (never break)
+
+- Every draft, .docx and timeline shows **"Draft — for advocate review"** (Hindi: "प्रारूप — अधिवक्ता द्वारा जाँच हेतु").
+- Statutory dates come **only** from `app/deadlines/`, never from the LLM. The UI shows "verify before relying" next to them.
+- **No case-law citations** in drafts. All LLM narrative goes through `strip_citations`.
+- Legal structure lives in templates (`app/templates/drafts/<doc_type>/<lang>.txt.j2`). The LLM fills only the declared narrative slots.
+- IPC→BNS answers come only from `app/data/ipc_bns.json`, compiled by hand from the official table. Unknown sections answer "not in table".
+- Every workspace query is scoped by `advocate_id`. One visitor never sees another visitor's data.
+- No runtime writes to local disk except temp files deleted in the same call. No in-process scheduler (Render free tier).
+- API keys stay in env vars and are never rendered to HTML. Seed data is fictional.
+
+---
+
+## Phase 1 — Drafting core ✅
+
+**Goal:** the non-web engine that turns facts into a correct draft and timeline.
+
+**Phase exit criteria:** ✅ Section 138 timeline, amounts in words, fact validation, templates → .docx, LLM extraction and narrative, and Sarvam transcription all work and are tested. The real-API checks passed.
+
+| # | Task | Completion requirements | Status |
+|---|---|---|---|
+| 1 | Scaffold, config, DB, `/healthz` | `GET /healthz` → `{"ok": true}`. `Settings` loads `.env`. `.env.example` has no secrets. | ✅ 2026-12-09 |
+| 2 | Section 138 deadline calculator + .ics | Notice +30 days. Payment +15 days from delivery. Complaint = cause of action + 1 calendar month, clamped to month end. Sunday/holiday → next working day. Estimated-delivery path. `cheque_stale` / `notice_late` / `notice_deadline_passed` warnings. Valid CRLF .ics. | ✅ 2026-12-09 |
+| 3 | Amount formatting & words | `₹2,50,000`. "Two Lakh Fifty Thousand Rupees Only". "दो लाख पचास हज़ार रुपये मात्र". Full Hindi 1–99 table. | ✅ 2026-12-09 |
+| 4 | Doc-type registry & validation | 4 doc types (`s138_notice`, `legal_notice`, `affidavit`, `bail_application`). Required fields → `missing`. Future dates → `future_date`. Cheque or presentation after memo → `order`. | ✅ 2026-12-09 |
+| 5 | Templates & .docx renderer | s138 en/hi templates. `[[center]]`/`[[right]]`/`[[bold]]` markup. A4. Review label first. Devanagari `w:cs` font. Missing narrative raises. | ✅ 2026-12-09 |
+| 6 | LLM extraction & narrative | Structured outputs into the fact models, with today's date in the prompt. Narratives cover only the declared slots. `strip_citations`. API errors → `LLMUnavailable`. **Real check:** the Rathore dictation gives 250000 / 2026-11-01 / 2026-11-15. | ✅ 2026-12-09 |
+| 7 | Audio + Sarvam STT | webm/mp4/ogg → 16 kHz mono WAV. 25 s chunks (Sarvam limit 30 s, verified). >90 s → `AudioTooLong`. HTTP or network errors → `TranscriptionFailed`. | ✅ 2026-12-09 |
+
+## Phase 2 — Workspaces & web drafting 🟡
+
+**Goal:** a visitor opens the site, gets a private demo workspace, and goes from voice to a downloadable draft in the browser.
+
+**Phase exit criteria:** on desktop Chrome, record the Rathore dictation → confirm facts → download Hindi and English .docx and .ics. All 4 doc types render in both languages. Another workspace's drafts return 404.
+
+| # | Task | Completion requirements | Status |
+|---|---|---|---|
+| 8 | Data model, workspaces, mock eCourts | Signed `vs_ws` cookie. First visit seeds 15 fictional cases (4 today, 2 past-due, no Sundays, 16-character CNRs). Stale or tampered cookie → fresh workspace. Reset reseeds. `/w/{token}` magic link. | ✅ 2026-12-09 |
+| 9 | Drafting web flow | `/drafts/new` → transcribe (HTMX) → `POST /drafts` → confirm (missing fields in red) → result. `/docx?lang=` rebuilt on demand, plus "other language". `/ics`. New matter auto-creates a pre-litigation Case + Client. s138 saves 5 Deadlines. Transcription failure offers typed input. Cross-workspace → 404. Advocate name prefilled from the workspace. **Manual:** a real recording on desktop Chrome, and the Hindi .docx renders in Word/LibreOffice. | ⬜ |
+| 10 | Legal notice, affidavit, bail templates | en + hi for all 3. Bail: "480 BNSS" for magistrate, "483 BNSS" for sessions, with a `# verify` note. All render with StrictUndefined, and the .docx opens. | ⬜ |
+
+## Phase 3 — Practice management ⬜
+
+**Goal:** the advocate's day: today's cases by court, hearings, the IPC→BNS lookup.
+
+**Phase exit criteria:** the dashboard shows today's cases grouped by court, past-due cases, and deadlines for the next 7 days. A simulated hearing updates the next date. IPC 420 → BNS 318(4).
+
+| # | Task | Completion requirements | Status |
+|---|---|---|---|
+| 11 | Dashboard, case detail, hearings | Home: privacy notice, today's cases by court, past-due with "Refresh (mock eCourts)", upcoming deadlines, new draft, reset, Hindi/English toggle. Case page: hearings, deadlines, simulate hearing, add CNR (16 alphanumeric, uppercased, else 400), edit client phone and channel. `record_hearing` returns `(Hearing, Delivery \| None)`. Cross-workspace → 404. | ⬜ |
+| 12 | IPC → BNS mapper | ≥50 sections compiled **by hand from the official MHA/BPR&D table**, with source and date in the JSON. Accepts "IPC 498-A", "498a", "धारा 420". 420→318(4), 302→103(1), 498A→85, 379→303(2). Unknown → "not in table". | ⬜ |
+
+## Phase 4 — Messaging & scheduled jobs ⬜
+
+**Goal:** the 7 am briefing and client next-date updates, over Telegram and WhatsApp links.
+
+**Phase exit criteria:** a linked Telegram account gets `/today` and the scheduled briefing. A simulated hearing sends the Hindi client update (Telegram, or a `wa.me` link). Calling the briefing job twice sends once.
+
+| # | Task | Completion requirements | Status |
+|---|---|---|---|
+| 13 | Messages & Notifier | `normalize_in_phone`: "+91 98290 12345" / "09829012345" / "9829012345" → `919829012345`, invalid → None. Exact Hindi client-update text with Hindi month names. Briefing grouped by court. Telegram failure falls back to a WhatsApp link. | ⬜ |
+| 14 | Telegram bot, linking, client updates | Webhook verifies the secret header (403 otherwise) and runs the handler in the background. `/start adv_…`, `/start cli_…`, bad token → "expired". `/today`. "Send briefing now". Deep links on home and the client card. `scripts/poll_telegram.py` for local dev. **Manual:** a real bot links and replies. | ⬜ |
+| 15 | Cron job endpoints | `POST /jobs/briefing` and `/jobs/cleanup` need `X-Jobs-Secret` (403 otherwise). Briefing is idempotent through the unique `BriefingLog`; a failed send can be retried. Cleanup deletes workspaces idle for 7+ days and old usage rows. | ⬜ |
+
+## Phase 5 — Hardening & deployment ⬜
+
+**Goal:** a public, free, abuse-resistant deployment.
+
+**Phase exit criteria:** the live `https://<app>.onrender.com` works on a phone (microphone included). The Telegram webhook is set. 3 cron-job.org jobs return 200. Spend caps are enforced.
+
+| # | Task | Completion requirements | Status |
+|---|---|---|---|
+| 16 | Spend caps, rate limit, privacy | 10 STT and 20 LLM runs per workspace per day. Global daily cap (`GLOBAL_DAILY_CAP`). 30 POST/min per IP on `/drafts*` → 429. At the cap: "Demo limit reached for today", while cases, mapper and briefing keep working. Privacy notice on home and new-draft. Clips over 90 s get a clear message. | ⬜ |
+| 17 | Deploy: Render + Neon + cron-job.org | Dockerfile (python 3.12-slim + ffmpeg). `render.yaml` (free, docker, `/healthz`). Suite passes against Neon Postgres. Live site works on a phone. `set_webhook.py` → pending 0. Cron jobs: briefing 07:00 IST, cleanup 03:00, healthz every 10 min. README deploy section. | ⬜ |
+
+## Phase 6 — Telegram voice & launch ⬜
+
+**Goal:** dictate to the bot and get a .docx back. Polish everything for the demo.
+
+**Phase exit criteria:** a real Hinglish voice note to the bot returns a .docx within about a minute. The real-phone checklist passes on Android Chrome and iPhone Safari. README and demo script are done.
+
+| # | Task | Completion requirements | Status |
+|---|---|---|---|
+| 18 | Telegram voice → draft | `/draft <type>` (10-minute memory, default s138). Voice/audio → quota → transcribe → extract. If complete, sends the .docx with the review caption and the timeline. If incomplete, sends a `/w/{token}?next=/drafts/{id}/confirm` link. Unlinked chats are ignored. Quota and audio errors get friendly replies. | ⬜ |
+| 19 | E2E on real phones, README, demo script | Full suite green. The real-phone checklist passes (4 doc types, WhatsApp link, Telegram briefing, mapper, reset). `docs/demo-script.md` (2-minute shot list). README: what it is, live URL, architecture, local setup, safety design, limitations. | ⬜ |
+
+## Phase 7 — Final review & release ⬜
+
+**Exit criteria:**
+- [ ] A whole-branch code review by a fresh reviewer, covering the detailed plan's "Review Focus" section.
+- [ ] Critical and Important findings fixed, each with a test written first and the suite green.
+- [ ] Minor findings recorded below under "Deferred minors".
+- [ ] `feat/mvp` merged into `main` (only with the owner's approval), deployed, and the demo video recorded.
+- [ ] Stretch, only if time remains: CrPC→BNSS and Evidence Act→BSA tables.
+
+---
+
+## Decision log (rulings made during the build)
+
+Each entry: what was decided, why, and the cost if wrong.
+
+| Task | Decision | Why | Cost if wrong |
+|---|---|---|---|
+| Setup | Fresh repo, all work on `feat/mvp` | Keep `main` clean | None |
+| 7 | `CHUNK_SECONDS = 25` | Sarvam's sync STT limit is 30 s (verified live: 35 s → HTTP 400) | None |
+| 8 | Seeded demo clients have no phone number | A random number could belong to a real person | WhatsApp opens the contact picker until a phone is added |
+| 8 | On Sundays, "today's" seeded cases are dated Monday | Courts don't sit on Sunday | Sunday visitors see no cases today |
+| 8 | Timestamps are tz-aware UTC (`clock.utcnow`) | SQLModel 0.0.50 rejects naive datetimes | None |
+| 8 | Cookie holds the signed advocate **token**, not the id | SQLite reuses ids, and tokens can't be guessed | None |
+
+## Deferred minors
+
+_None yet._
+
+---
+
+## How to update this file (after every task)
+
+1. In the phase table, set the task's status to `✅ YYYY-MM-DD`.
+2. If it was the last task of a phase, mark the phase ✅ in "Status at a glance" and tick its exit criteria.
+3. Update **Next task** and **Test suite** (the count from `uv run pytest -q`).
+4. Add any deviation from the detailed plan to the **Decision log**.
+5. Commit this file together with the task's code, or right after it, and push.
