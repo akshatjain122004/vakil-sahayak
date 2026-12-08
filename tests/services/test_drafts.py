@@ -96,3 +96,29 @@ def test_timeline_and_docx(session, adv):
 def test_timeline_none_for_other_doc_types(session, adv):
     d = Draft(advocate_id=adv.id, doc_type="affidavit", language="hi", status="confirmed")
     assert draft_timeline(d, TODAY) is None
+
+
+def test_hindi_text_uses_devanagari_facts_but_stored_facts_stay_latin(session, adv):
+    from app.services.drafts import draft_text
+    w = FakeWriter(facts_hi={"complainant_name": "सुरेश जैन", "drawer_name": "महेश कुमार"})
+    d = create_draft(session, adv, doc_type="s138_notice", language="hi", transcript="t",
+                     case_id=None, extractor=FakeExtractor(), today=TODAY)
+    confirm_draft(session, adv, d, _form(), w, TODAY)
+    hi = draft_text(session, d, "hi", w)
+    assert "मेरे पक्षकार सुरेश जैन" in hi and "महेश कुमार" in hi and "Suresh Jain" not in hi
+    assert "_facts" not in hi
+    assert "Suresh Jain" in draft_text(session, d, "en", w)
+    assert json.loads(d.facts_json)["complainant_name"] == "Suresh Jain"
+    assert session.get(Case, d.case_id).title.startswith("Suresh Jain vs")
+
+
+def test_old_hindi_cache_without_localized_facts_is_rewritten_once(session, adv):
+    from app.services.drafts import draft_text
+    w = FakeWriter()
+    d = create_draft(session, adv, doc_type="s138_notice", language="hi", transcript="t",
+                     case_id=None, extractor=FakeExtractor(), today=TODAY)
+    confirm_draft(session, adv, d, _form(), w, TODAY)
+    d.narratives_json = json.dumps({"hi": {"liability_paragraph": "old"}})  # cached before this fix
+    draft_text(session, d, "hi", w)
+    draft_text(session, d, "hi", w)
+    assert w.calls == [("s138_notice", "hi"), ("s138_notice", "hi")]

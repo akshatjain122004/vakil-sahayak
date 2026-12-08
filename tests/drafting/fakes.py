@@ -13,12 +13,15 @@ class FakeExtractor:
 
 
 class FakeWriter:
-    def __init__(self):
-        self.calls = []
+    def __init__(self, facts_hi: dict | None = None):
+        self.calls, self.facts_hi = [], facts_hi or {}
 
     def write(self, doc_type, lang, facts):
         self.calls.append((doc_type, lang))
-        return dict(NARRATIVES[doc_type])
+        out = dict(NARRATIVES[doc_type])
+        if lang == "hi":
+            out["_facts"] = dict(self.facts_hi)
+        return out
 
 
 class FakeTranscriber:

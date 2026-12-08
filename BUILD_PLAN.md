@@ -24,7 +24,7 @@ This file tracks status. **Update it at the end of every task** (see "How to upd
 | 7 | Final review & release | — | ⬜ Not started |
 
 **Next task:** Task 11: dashboard, case detail, hearings.
-**Test suite:** 108 passing (`uv run pytest -q`), as of Task 10.
+**Test suite:** 113 passing (`uv run pytest -q`), as of Task 10 + Hindi-facts fix.
 
 Legend: ✅ complete · 🟡 in progress · ⬜ not started · ⛔ blocked
 
@@ -161,11 +161,13 @@ Each entry: what was decided, why, and the cost if wrong.
 | 9 | New Draft lists only doc types with both en and hi templates | Templates for the other 3 arrive in Task 10 | None |
 | 10 | The bail "verify" note is a Jinja comment `{# verify … #}` | A note in the template must never print into a draft | None |
 | 10 | Bold runs also get `w:bCs` (fix to the Task 5 renderer) | Word only bolds Devanagari through the complex-script flag, so Hindi headings were not bold | None |
+| 10+ | Hindi drafts show free-text facts (names, addresses, bank, return reason) in Devanagari. The narrative writer returns them as `facts_hi` in the same call; stored facts, the confirm page and case titles stay as typed | Owner found English names inside the Hindi notice | A transliterated name can be misspelt: the advocate reviews the draft (review label) |
+| 10+ | Devanagari facts with different digits from the original are dropped. Identifiers (cheque no., FIR no., sections, phone) are never converted | An LLM must not change house numbers or identifiers | None |
+| 10+ | The writer gets display-formatted facts (DD.MM.YYYY, ₹2,50,000) and a per-doc-type voice (notices: "you" / "my client", never complainant/accused) | The narrative used ISO dates and complaint terms inside a notice | None |
 | 10 | Affidavit says "S/o / D/o / W/o" (Hindi "पुत्र / पुत्री / पत्नी") | The facts have no gender field; the advocate strikes out what doesn't apply | One more edit for the advocate |
 
 ## Deferred minors
 
-- Task 9: the LLM narrative restates facts in raw form ("2026-11-01", "250000/-"). The writer prompt (Task 6) could pass display-formatted dates and amounts.
 - Task 9: `draft_timeline` uses the default 7 transit days, not `settings.assumed_transit_days`.
 
 ---

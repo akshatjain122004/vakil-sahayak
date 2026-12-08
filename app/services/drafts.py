@@ -156,7 +156,8 @@ def confirm_draft(session: Session, advocate: Advocate, draft: Draft, form: dict
 def narratives_for(session: Session, draft: Draft, lang: str, writer) -> dict[str, str]:
     """Narratives in `lang`, written once by the LLM and cached on the draft."""
     cached = narratives_of(draft)
-    if lang not in cached:
+    stale = lang == "hi" and "_facts" not in cached.get("hi", {})  # cached before Devanagari facts existed
+    if lang not in cached or stale:
         cached[lang] = writer.write(draft.doc_type, lang, facts_of(draft))
         draft.narratives_json = json.dumps(cached, ensure_ascii=False)
         session.add(draft)
@@ -166,8 +167,11 @@ def narratives_for(session: Session, draft: Draft, lang: str, writer) -> dict[st
 
 
 def draft_text(session: Session, draft: Draft, lang: str, writer) -> str:
-    return render_draft_text(draft.doc_type, lang, facts_of(draft), narratives_for(session, draft, lang, writer),
-                             draft_day(draft))
+    written = narratives_for(session, draft, lang, writer)
+    # Hindi drafts show names and addresses in Devanagari; stored facts (and case titles) stay as typed.
+    facts = facts_of(draft).model_copy(update={k: v for k, v in written.get("_facts", {}).items() if v})
+    narratives = {k: v for k, v in written.items() if not k.startswith("_")}
+    return render_draft_text(draft.doc_type, lang, facts, narratives, draft_day(draft))
 
 
 def draft_docx(session: Session, draft: Draft, lang: str, writer) -> bytes:

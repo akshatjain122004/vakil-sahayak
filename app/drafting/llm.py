@@ -4,12 +4,14 @@ The LLM never decides legal structure, dates or citations: it extracts facts int
 schema, and writes only the narrative slots a doc type declares. Narrative output is
 passed through strip_citations before use.
 """
+import json
 import re
 from datetime import date
 
 import openai
 from pydantic import BaseModel, create_model
 
+from app.drafting.amount import amount_in_words, format_inr
 from app.drafting.doctypes import DOC_TYPES, FIELD_LABELS
 
 
@@ -91,12 +93,23 @@ class FactExtractor:
 _WRITE_SYSTEM = """You write narrative paragraphs for an Indian district-court {doc_label}, in {language}.
 Rules:
 - Formal court register.{hindi_note}
+- Voice: {voice}
 - Use ONLY the facts given. Do not invent facts, dates, amounts or names.
+- The document template already states the dates, amounts and numbers. Avoid repeating them; if you must,
+  copy them exactly as given (e.g. dates as DD.MM.YYYY, amounts as ₹2,50,000).
 - No case law, no citations, no judgments, no section numbers other than those in the facts.
 - Plain text, no markdown. Each paragraph in a notice starts with "That" (English) or "यह कि" (Hindi).
 - For list slots (statements, grounds) write numbered lines "1. ...", "2. ..." - one point per line.
 Slots to write:
-{slots}"""
+{slots}{facts_hi_rule}"""
+
+_FACTS_HI_RULE = """
+Also fill facts_hi: each given text fact rendered in Devanagari for the Hindi document.
+- Names and place names: transliterate (Suresh Jain -> सुरेश जैन, Hiran Magri -> हिरण मगरी). Keep spellings faithful.
+- Titles: translate, don't transliterate (Adv. -> अधिवक्ता, Shri -> श्री, Smt. -> श्रीमती, Dr. -> डॉ.).
+- Common terms: standard Hindi (State Bank of India -> स्टेट बैंक ऑफ इंडिया, Funds Insufficient -> अपर्याप्त निधि).
+- Keep every number exactly as given, in the same digits (house numbers, sectors, years).
+- Do not add, drop or change any information. Use null for facts that were not given."""
 
 _SLOT_HELP = {
     "liability_paragraph": "one paragraph stating the legally enforceable debt or liability for which the cheque was issued",
@@ -105,20 +118,73 @@ _SLOT_HELP = {
     "grounds": "numbered grounds for grant of bail",
 }
 
+_NOTICE_VOICE = ("the advocate writes to the recipient. Address the recipient as \"you\" (Hindi: आप) and the client "
+                 "as \"my client\" (Hindi: मेरे पक्षकार). No case is filed yet: never call anyone \"complainant\" or "
+                 "\"accused\" (परिवादी / अभियुक्त).")
+_VOICE = {
+    "s138_notice": _NOTICE_VOICE,
+    "legal_notice": _NOTICE_VOICE,
+    "affidavit": "first person, as the deponent (Hindi: मैं, अभिसाक्षी).",
+    "bail_application": "the advocate for the applicant; refer to the accused as \"the applicant\" (Hindi: प्रार्थी).",
+}
+
+# Free-text facts that get a Devanagari rendering for Hindi drafts. Identifiers stay exactly as typed.
+_KEEP_AS_TYPED = {"cheque_number", "fir_number", "client_phone", "sections", "bail_kind"}
+_DIGITS = re.compile(r"[0-9०-९]+")
+_DEVANAGARI_DIGITS = str.maketrans("०१२३४५६७८९", "0123456789")
+
+
+def localizable_fields(doc_type: str) -> list[str]:
+    model = DOC_TYPES[doc_type].facts_model
+    return [n for n, f in model.model_fields.items() if f.annotation == (str | None) and n not in _KEEP_AS_TYPED]
+
+
+def _same_digits(a: str, b: str) -> bool:
+    return [d.translate(_DEVANAGARI_DIGITS) for d in _DIGITS.findall(a)] == \
+           [d.translate(_DEVANAGARI_DIGITS) for d in _DIGITS.findall(b)]
+
+
+def _display_facts(facts: BaseModel) -> dict:
+    """Facts as the document shows them: dates DD.MM.YYYY, amounts in figures and words."""
+    out = {}
+    for name, value in facts.model_dump(exclude_none=True).items():
+        if isinstance(value, date):
+            value = value.strftime("%d.%m.%Y")
+        elif name == "amount":
+            value = f"{format_inr(value)} ({amount_in_words(value, 'en')})"
+        out[name] = value
+    return out
+
 
 class NarrativeWriter:
     def __init__(self, client, model: str):
         self.client, self.model = client, model
 
-    def write(self, doc_type: str, lang: str, facts: BaseModel) -> dict[str, str]:
+    def write(self, doc_type: str, lang: str, facts: BaseModel) -> dict:
+        """Narrative slots (citations stripped). For Hindi, also "_facts": Devanagari text facts."""
         dt = DOC_TYPES[doc_type]
-        slots_model = create_model(f"{doc_type}_narratives", **{s: (str, ...) for s in dt.narrative_slots})
+        fields = {s: (str, ...) for s in dt.narrative_slots}
+        hindi = lang == "hi"
+        if hindi:
+            facts_hi = create_model(f"{doc_type}_facts_hi",
+                                    **{n: (str | None, ...) for n in localizable_fields(doc_type)})
+            fields["facts_hi"] = (facts_hi, ...)
+        slots_model = create_model(f"{doc_type}_narratives_{lang}", **fields)
         system = _WRITE_SYSTEM.format(
             doc_label=dt.label_en,
-            language="Hindi (Devanagari script)" if lang == "hi" else "English",
-            hindi_note=" Use standard court Hindi (e.g. परिवादी, अभियुक्त, आहर्ता, निवेदन है कि)." if lang == "hi" else "",
+            language="Hindi (Devanagari script)" if hindi else "English",
+            hindi_note=" Use standard formal court Hindi (निवेदन है कि, विधिक रूप से प्रवर्तनीय)." if hindi else "",
+            voice=_VOICE.get(doc_type, ""),
             slots="\n".join(f"- {s}: {_SLOT_HELP.get(s, s)}" for s in dt.narrative_slots),
+            facts_hi_rule=_FACTS_HI_RULE if hindi else "",
         )
-        user = "Facts (JSON):\n" + facts.model_dump_json(exclude_none=True)
+        user = "Facts (JSON):\n" + json.dumps(_display_facts(facts), ensure_ascii=False)
         parsed = _parse(self.client, self.model, system, user, slots_model)
-        return {s: strip_citations(getattr(parsed, s)) for s in dt.narrative_slots}
+        out: dict = {s: strip_citations(getattr(parsed, s)) for s in dt.narrative_slots}
+        if hindi:
+            out["_facts"] = {}
+            for name, value in parsed.facts_hi.model_dump().items():
+                source = getattr(facts, name)
+                if value and value.strip() and source and _same_digits(source, value):
+                    out["_facts"][name] = value.strip()
+        return out

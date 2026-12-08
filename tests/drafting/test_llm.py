@@ -61,11 +61,46 @@ def test_writer_returns_slots_with_citations_stripped():
     assert "English" in _prompt_text(stub.calls[0])
 
 
+def _hindi(cls, **facts_hi):
+    model = cls.model_fields["facts_hi"].annotation
+    return cls(liability_paragraph="यह कि चेक ऋण हेतु था।",
+               facts_hi=model(**{n: facts_hi.get(n) for n in model.model_fields}))
+
+
 def test_writer_hindi_prompt():
-    stub = StubOpenAI(parsed=lambda cls: cls(liability_paragraph="यह कि चेक ऋण हेतु था।"))
+    stub = StubOpenAI(parsed=lambda cls: _hindi(cls))
     out = NarrativeWriter(stub, "m").write("s138_notice", "hi", S138)
     assert out["liability_paragraph"] == "यह कि चेक ऋण हेतु था।"
     assert "Hindi" in _prompt_text(stub.calls[0])
+
+
+def test_writer_hindi_returns_devanagari_facts_with_digit_guard():
+    stub = StubOpenAI(parsed=lambda cls: _hindi(
+        cls, complainant_name="सुरेश जैन", complainant_address="12, हिरण मगरी, उदयपुर",
+        drawer_address="99, सेक्टर 4, उदयपुर",  # digits changed: must be rejected
+        bank_name="स्टेट बैंक ऑफ इंडिया"))
+    out = NarrativeWriter(stub, "m").write("s138_notice", "hi", S138)
+    assert out["_facts"] == {"complainant_name": "सुरेश जैन", "complainant_address": "12, हिरण मगरी, उदयपुर",
+                             "bank_name": "स्टेट बैंक ऑफ इंडिया"}
+    schema = stub.calls[0]["response_format"].model_fields["facts_hi"].annotation.model_fields
+    assert "complainant_name" in schema and "return_reason" in schema
+    for ident in ("cheque_number", "client_phone", "amount", "cheque_date"):
+        assert ident not in schema
+
+
+def test_writer_english_has_no_localized_facts():
+    stub = StubOpenAI(parsed=lambda cls: cls(liability_paragraph="That it was a loan."))
+    out = NarrativeWriter(stub, "m").write("s138_notice", "en", S138)
+    assert "_facts" not in out and "facts_hi" not in stub.calls[0]["response_format"].model_fields
+
+
+def test_writer_prompt_has_display_dates_and_notice_register():
+    stub = StubOpenAI(parsed=lambda cls: _hindi(cls))
+    NarrativeWriter(stub, "m").write("s138_notice", "hi", S138)
+    prompt = _prompt_text(stub.calls[0])
+    assert "01.11.2026" in prompt and "₹2,50,000" in prompt and "2026-11-01" not in prompt
+    assert "मेरे पक्षकार" in prompt and "my client" in prompt
+    assert "Adv. -> अधिवक्ता" in prompt
 
 
 def test_timeout_becomes_llm_unavailable():
