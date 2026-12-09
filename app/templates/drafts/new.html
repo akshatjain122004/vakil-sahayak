@@ -9,7 +9,7 @@
   <label class="label" for="doc_type">{{ t("Document", "दस्तावेज़") }}</label>
   <select name="doc_type" id="doc_type">
     {% for dt in doc_types %}
-    <option value="{{ dt.key }}" {% if dt.key == doc_type %}selected{% endif %}>{{ dt.label_hi }} · {{ dt.label_en }}</option>
+    <option value="{{ dt.key }}" {% if dt.key == doc_type %}selected{% endif %}>{{ dt.label_hi }} ({{ dt.label_en }})</option>
     {% endfor %}
   </select>
 
@@ -42,7 +42,7 @@
 
   {% include "drafts/_transcript.html" %}
 
-  <button type="submit" class="primary">{{ t("Extract facts", "तथ्य निकालें") }}</button>
+  <button type="submit" class="primary ink">{{ t("Extract facts", "तथ्य निकालें") }}</button>
 </form>
 {% endblock %}
 {% block scripts %}<script src="/static/record.js" defer></script>{% endblock %}

@@ -1,78 +1,96 @@
 {% extends "base.html" %}
 {% block content %}
+<header class="day">
+  <p class="date">{{ t(today_label[0], today_label[1]) }}</p>
+  <h1>{% if n_today == 0 %}{{ t("No matters listed today", "आज कोई केस सूचीबद्ध नहीं") }}{% elif n_today == 1 %}{{ t("1 matter listed today", "आज 1 केस सूचीबद्ध है") }}{% else %}{{ t(n_today ~ " matters listed today", "आज " ~ n_today ~ " केस सूचीबद्ध हैं") }}{% endif %}</h1>
+</header>
+
 <p class="privacy">{% include "_privacy.html" %}</p>
 
-<a class="primary big" href="/drafts/new">● {{ t("New draft — speak the facts", "नया प्रारूप — तथ्य बोलें") }}</a>
+<a class="primary speak" href="/drafts/new"><span class="mic" aria-hidden="true"></span><span>{{ t("New draft — speak the facts", "नया प्रारूप — तथ्य बोलें") }}</span></a>
 
 <section id="today">
-  <h2>{{ t("Today's cases", "आज के केस") }} <span class="count">{{ n_today }}</span></h2>
-  <p class="sub">{{ today.strftime("%d.%m.%Y") }}</p>
-  {% for court, cases in by_court %}
-  <h3 class="court">{{ court }}</h3>
-  <ul class="cards">
-    {% for c in cases %}
-    <li><a href="/cases/{{ c.id }}"><strong>{{ c.title }}</strong><span class="meta">{{ c.case_type }} · {{ c.stage }}</span></a></li>
+  <h2>{{ t("Today's cause list", "आज की वाद सूची") }}</h2>
+  {% if by_court %}
+  <ol class="cause">
+    {% for court, cases in by_court %}
+    <li class="court-block">
+      <div class="plaque"><span class="sr">{{ court }}</span>{% if court != "—" %}<small aria-hidden="true">{{ tt("court", "कोर्ट") }}</small><b aria-hidden="true">{{ court.split()[-1] }}</b>{% else %}<small>{{ tt("no court", "कोर्ट नहीं") }}</small><b aria-hidden="true">—</b>{% endif %}</div>
+      <ul class="matters-in-court">
+        {% for c in cases %}
+        <li><a href="/cases/{{ c.id }}"><span class="title">{{ c.title }}</span><span class="kind">{{ c.case_type }}</span><span class="stage">{{ c.stage }}</span></a></li>
+        {% endfor %}
+      </ul>
+    </li>
     {% endfor %}
-  </ul>
+  </ol>
   {% else %}
   <p class="empty">{{ t("No cases listed today.", "आज कोई केस सूचीबद्ध नहीं है।") }}</p>
-  {% endfor %}
+  {% endif %}
 </section>
 
 <section id="past-due">
-  <h2>{{ t("Past date, needs update", "तारीख निकल गई — अपडेट करें") }}</h2>
-  {% for c in past_due %}
-  <div class="card row">
-    <a href="/cases/{{ c.id }}"><strong>{{ c.title }}</strong><span class="meta">{{ c.court }} · {{ c.next_date.strftime("%d.%m.%Y") }}</span></a>
-    <form method="post" action="/cases/{{ c.id }}/refresh">
-      <button type="submit" class="small">{{ t("Refresh from eCourts (mock)", "eCourts (मॉक) से अपडेट") }}</button>
-    </form>
-  </div>
+  <h2>{% if past_due %}<span class="count">{{ past_due|length }}</span> {% endif %}{{ t("Date passed, needs update", "तारीख निकल गई — अपडेट करें") }}</h2>
+  {% if past_due %}
+  <ul class="ruled overdue">
+    {% for c in past_due %}
+    <li>
+      <a href="/cases/{{ c.id }}"><span class="title">{{ c.title }}</span><span class="meta">{{ c.court }}, {{ tt("listed", "तारीख") }} {{ c.next_date.strftime("%d.%m.%Y") }}</span></a>
+      <form method="post" action="/cases/{{ c.id }}/refresh">
+        <button type="submit" class="small">{{ t("Refresh from eCourts (mock)", "eCourts (मॉक) से अपडेट") }}</button>
+      </form>
+    </li>
+    {% endfor %}
+  </ul>
   {% else %}
   <p class="empty">{{ t("All cases are up to date.", "सभी केस अपडेट हैं।") }}</p>
-  {% endfor %}
+  {% endif %}
 </section>
 
 <section id="deadlines">
   <h2>{{ t("Deadlines in the next 7 days", "अगले 7 दिनों की समय-सीमाएँ") }}</h2>
-  {% if deadlines %}<p class="verify">{{ t("Computed by rule — verify before relying.", "नियम से गणना — भरोसा करने से पहले जाँचें (verify before relying).") }}</p>{% endif %}
-  <ul class="cards">
+  {% if deadlines %}
+  <p class="verify">{{ t("Computed by rule — verify before relying.", "नियम से गणना — भरोसा करने से पहले जाँचें (verify before relying).") }}</p>
+  <ul class="ruled">
     {% for d in deadlines %}
-    <li><a href="/cases/{{ d.case_id }}">
-      <strong>{{ d.due.strftime("%d.%m.%Y") }}</strong> · {{ t(d.label_en, d.label_hi) }}
-      {% if d.estimated %}<span class="est">(अनुमानित / estimated)</span>{% endif %}
-      <span class="meta">{{ titles.get(d.case_id, "") }}</span>
+    <li><a href="/cases/{{ d.case_id }}" class="dated">
+      <span class="datebox"><b>{{ d.due.day }}</b><small>{{ d.due.strftime("%b") }}</small></span>
+      <span><span class="title">{{ t(d.label_en, d.label_hi) }}</span>
+        <span class="meta">{{ titles.get(d.case_id, "") }}</span>
+        {% if d.estimated %}<span class="est">(अनुमानित / estimated)</span>{% endif %}</span>
     </a></li>
-    {% else %}
-    <li class="empty">{{ t("No deadlines this week.", "इस सप्ताह कोई समय-सीमा नहीं।") }}</li>
     {% endfor %}
   </ul>
+  {% else %}
+  <p class="empty">{{ t("No deadlines this week.", "इस सप्ताह कोई समय-सीमा नहीं।") }}</p>
+  {% endif %}
 </section>
 
 <details class="more">
   <summary>{{ t("All other cases", "अन्य सभी केस") }} ({{ upcoming|length + pre_lit|length }})</summary>
-  <ul class="cards">
+  <ul class="ruled">
     {% for c in pre_lit %}
-    <li><a href="/cases/{{ c.id }}"><strong>{{ c.title }}</strong><span class="meta">{{ t("pre-litigation", "मुकदमा-पूर्व") }}</span></a></li>
+    <li><a href="/cases/{{ c.id }}"><span class="title">{{ c.title }}</span><span class="meta">{{ t("pre-litigation", "मुकदमा-पूर्व") }}</span></a></li>
     {% endfor %}
     {% for c in upcoming %}
-    <li><a href="/cases/{{ c.id }}"><strong>{{ c.title }}</strong><span class="meta">{{ c.court }} · {{ c.next_date.strftime("%d.%m.%Y") }}</span></a></li>
+    <li><a href="/cases/{{ c.id }}"><span class="title">{{ c.title }}</span><span class="meta">{{ c.court }}, {{ tt("next date", "अगली तारीख") }} {{ c.next_date.strftime("%d.%m.%Y") }}</span></a></li>
     {% endfor %}
   </ul>
 </details>
 
 <section class="tools">
-  <a class="secondary" href="/bns">{{ t("IPC → BNS section lookup", "आईपीसी → बीएनएस धारा खोजें") }}</a>
-  <form method="post" action="/briefing/send">
-    <button type="submit" class="secondary">{{ t("Send briefing now", "ब्रीफ़िंग अभी भेजें") }}</button>
-  </form>
-  {% if advocate.telegram_chat_id %}
-  <p class="sub">✅ {{ t("Briefing linked to Telegram", "ब्रीफ़िंग टेलीग्राम से जुड़ी है") }}</p>
-  {% elif tg_link %}
-  <a class="secondary" href="{{ tg_link }}" target="_blank" rel="noopener">{{ t("Get your briefing on Telegram", "टेलीग्राम पर ब्रीफ़िंग पाएँ") }}</a>
-  {% endif %}
+  <h2>{{ t("Tools", "साधन") }}</h2>
+  <ul>
+    <li><a href="/bns">{{ t("IPC → BNS section lookup", "आईपीसी → बीएनएस धारा खोजें") }}</a></li>
+    <li><form method="post" action="/briefing/send"><button type="submit">{{ t("Send briefing now", "ब्रीफ़िंग अभी भेजें") }}</button></form></li>
+    {% if advocate.telegram_chat_id %}
+    <li><p class="linked">✓ {{ t("Briefing linked to Telegram", "ब्रीफ़िंग टेलीग्राम से जुड़ी है") }}</p></li>
+    {% elif tg_link %}
+    <li><a href="{{ tg_link }}" target="_blank" rel="noopener">{{ t("Get your briefing on Telegram", "टेलीग्राम पर ब्रीफ़िंग पाएँ") }}</a></li>
+    {% endif %}
+  </ul>
   <form method="post" action="/reset">
-    <button type="submit" class="link danger">{{ t("Reset demo data", "डेमो डेटा रीसेट करें") }}</button>
+    <button type="submit" class="danger">{{ t("Reset demo data", "डेमो डेटा रीसेट करें") }}</button>
   </form>
 </section>
 {% endblock %}

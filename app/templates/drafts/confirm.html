@@ -2,7 +2,7 @@
 {% block title %}Confirm facts{% endblock %}
 {% block content %}
 <h1>{{ t("Confirm facts", "तथ्यों की पुष्टि करें") }}</h1>
-<p class="sub">{{ dt.label_hi }} · {{ dt.label_en }}</p>
+<p class="sub">{{ dt.label_hi }}<span class="gloss">{{ dt.label_en }}</span></p>
 {% include "drafts/_error.html" %}
 {% if issues %}
 <p class="alert" role="alert">{{ t("Please fix the fields marked in red.", "लाल रंग से चिह्नित जानकारी ठीक करें।") }}</p>
@@ -26,7 +26,7 @@
     {% else %}
     <input type="{{ 'tel' if r.name == 'client_phone' else 'text' }}" id="f-{{ r.name }}" name="{{ r.name }}" value="{{ r.value }}">
     {% endif %}
-    {% for i in r.issues %}<p class="err">{{ i.message_hi }} · {{ i.message_en }}</p>{% endfor %}
+    {% for i in r.issues %}<p class="err">{{ i.message_hi }}<span class="gloss">{{ i.message_en }}</span></p>{% endfor %}
   </div>
   {% endfor %}
 

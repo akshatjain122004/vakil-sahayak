@@ -43,7 +43,7 @@ TEST_DATABASE_URL=<neon url> uv run pytest tests/routes -q   # suite on Postgres
 ```
 app/
   main.py config.py clock.py db.py models.py workspace.py deps.py
-  limits.py templating.py                         ← quotas, rate limit, client_ip; page() + t(en, hi)
+  limits.py templating.py                         ← quotas, rate limit, client_ip; page() + t(en, hi) + tt(en, hi)
   deadlines/   calendar.py s138.py ics.py         ← statutory dates (pure code)
   drafting/    amount.py doctypes.py llm.py render.py
   stt/         audio.py sarvam.py
@@ -90,3 +90,5 @@ tests/         mirrors app/
 - **Client IP on Render:** Cloudflare sets `True-Client-IP` / `CF-Connecting-IP` and overwrites client values. `X-Forwarded-For` is only appended to, so its first entry can be spoofed. `client_ip()` checks them in that order.
 - New workspaces default to **English** (`Advocate.language = "en"`); the header toggle switches to Hindi. Tests that expect Hindi UI must set the language first.
 - `scripts/poll_telegram.py` deletes the webhook; run `set_webhook.py` afterwards or the live bot goes quiet.
+- **UI text:** `t(en, hi)` shows Hindi with a small English gloss underneath in Hindi mode, so it breaks inside a sentence; use `tt(en, hi)` (no gloss) for short words within a line.
+- **Design system** (`app/static/app.css`, "cause list"): stamp-paper `--paper`, court-ink `--ink`, a single red-tape accent `--tape`, manila `--manila` court plaques, seal green `--seal`. Fonts: Tiro Devanagari Hindi (headings, numerals) + Mukta (UI). Rows with rules, not cards; no all-caps labels, no "·"-joined meta strings.

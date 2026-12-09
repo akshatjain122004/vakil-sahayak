@@ -3,7 +3,7 @@
 {% block content %}
 <a class="link" href="/">← {{ t("Dashboard", "डैशबोर्ड") }}</a>
 <h1>{{ case.title }}</h1>
-<p class="sub">{{ case.case_type }} · {{ case.stage }}{% if case.court %} · {{ case.court }}{% endif %}</p>
+<p class="sub">{% if case.court %}<strong>{{ case.court }}</strong>, {% endif %}{{ case.case_type }}<span class="stage">{{ case.stage }}</span></p>
 {% include "_flash.html" %}
 {% set sent_en, sent_hi = "Next-date update sent to the client on Telegram.", "अगली तारीख की सूचना मुवक्किल को टेलीग्राम पर भेज दी गई।" %}
 {% include "_delivery.html" %}
@@ -26,7 +26,7 @@
 <section class="card">
   <h2>{{ t("Client", "मुवक्किल") }}</h2>
   <p><strong>{{ client.name }}</strong><br>
-    {{ client.phone or t("No phone yet", "फ़ोन नंबर नहीं") }} · {{ "WhatsApp" if client.preferred_channel == "whatsapp" else "Telegram" }}</p>
+    {{ client.phone or t("No phone yet", "फ़ोन नंबर नहीं") }}<span class="gloss">{{ tt("Updates by", "अपडेट माध्यम") }} {{ "WhatsApp" if client.preferred_channel == "whatsapp" else "Telegram" }}</span></p>
   <a class="link" href="/clients/{{ client.id }}">{{ t("Edit phone / channel", "फ़ोन / माध्यम बदलें") }}</a>
   {% if client.telegram_chat_id %}
   <p class="sub">✅ {{ t("Client linked on Telegram", "मुवक्किल टेलीग्राम से जुड़े हैं") }}</p>
@@ -59,12 +59,12 @@
   <h2>{{ t("Deadlines", "समय-सीमाएँ") }}</h2>
   {% if deadlines %}
   <p class="verify">{{ t("Computed by rule — verify before relying.", "नियम से गणना — भरोसा करने से पहले जाँचें (verify before relying).") }}</p>
-  <ul class="cards">
+  <ul class="ruled">
     {% for d in deadlines %}
-    <li><strong>{{ d.due.strftime("%d.%m.%Y") }}</strong> · {{ t(d.label_en, d.label_hi) }}
+    <li class="dated"><span class="datebox"><b>{{ d.due.day }}</b><small>{{ d.due.strftime("%b %Y") }}</small></span><span><span class="title">{{ t(d.label_en, d.label_hi) }}</span>
       {% if d.estimated %}<span class="est">(अनुमानित / estimated)</span>{% endif %}
       {% if d.filing_allowed_on and d.filing_allowed_on != d.due %}<span class="filing">{{ t("Holiday: may be filed on", "अवकाश: दायर कर सकते हैं") }} {{ d.filing_allowed_on.strftime("%d.%m.%Y") }}</span>{% endif %}
-    </li>
+    </span></li>
     {% endfor %}
   </ul>
   {% else %}<p class="empty">{{ t("No deadlines.", "कोई समय-सीमा नहीं।") }}</p>{% endif %}
@@ -72,9 +72,11 @@
 
 <section>
   <h2>{{ t("Hearings", "सुनवाई") }}</h2>
-  <ul class="cards">
+  <ul class="ruled">
     {% for h in hearings %}
-    <li><strong>{{ h.date.strftime("%d.%m.%Y") }}</strong> · {{ h.stage }}<span class="meta">{{ h.outcome }}{% if h.next_date %} → {{ h.next_date.strftime("%d.%m.%Y") }}{% endif %}</span></li>
+    <li class="dated"><span class="datebox"><b>{{ h.date.day }}</b><small>{{ h.date.strftime("%b %Y") }}</small></span>
+      <span><span class="title">{{ h.stage }}</span><span class="meta">{{ h.outcome }}</span>
+        {% if h.next_date %}<span class="meta">{{ tt("Next date", "अगली तारीख") }} {{ h.next_date.strftime("%d.%m.%Y") }}</span>{% endif %}</span></li>
     {% else %}
     <li class="empty">{{ t("No hearings recorded yet.", "अभी कोई सुनवाई दर्ज नहीं।") }}</li>
     {% endfor %}
@@ -83,9 +85,10 @@
 
 <section>
   <h2>{{ t("Drafts", "प्रारूप") }}</h2>
-  <ul class="cards">
+  <ul class="ruled">
     {% for d in drafts %}
-    <li><a href="/drafts/{{ d.id }}">{{ d.doc_type.replace("_", " ") }} · {{ d.language }} · {{ d.status }}</a></li>
+    <li><a href="/drafts/{{ d.id }}"><span class="title">{{ d.doc_type.replace("_", " ")|capitalize }}</span>
+      <span class="meta">{{ "हिंदी" if d.language == "hi" else "English" }}, {{ tt(d.status, "पुष्ट" if d.status == "confirmed" else "लंबित") }}</span></a></li>
     {% endfor %}
   </ul>
   <a class="secondary" href="/drafts/new?case_id={{ case.id }}">{{ t("New draft for this case", "इस केस के लिए नया प्रारूप") }}</a>

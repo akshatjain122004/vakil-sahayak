@@ -199,6 +199,14 @@ Each entry: what was decided, why, and the cost if wrong.
 | 16 | Rate-limit key is the **first** `X-Forwarded-For` entry, as planned | As planned | If Render appends to a client-sent header, the key can be spoofed; check headers on Render in Task 17. Spend caps still hold |
 | 16 | The recorder shows "Too many requests" on 429 instead of "could not transcribe" | Clearer | None |
 | 16 | Telegram voice quota is left to Task 18 | Voice drafting arrives there | None |
+| 17 | `render.yaml` deploys branch `feat/mvp`; `main` stays untouched until the owner merges | No merge without the owner's go-ahead | None |
+| 17 | `make_engine` rewrites `postgres://` URLs to `postgresql+psycopg://`; no `options` startup parameter | Neon hands out plain URLs; its pooled endpoint rejects `options` | None |
+| 17 | `tests/conftest.py` honours `TEST_DATABASE_URL` (drops tables) | To run the suite on Postgres | Must only point at an empty database |
+| 17 (post-deploy) | Rate limit keys on `True-Client-IP` / `CF-Connecting-IP` before `X-Forwarded-For` | Live check: forged `X-Forwarded-For` bypassed the limit on Render; forged edge headers are overwritten or blocked | None |
+| 17 (post-deploy) | `telegram_chat_id` is `BigInteger`; Neon columns altered to `bigint` by the owner | Real chat ids are 10 digits: Postgres `integer` rejected `/start` ("integer out of range"). SQLite never showed it | None; full suite also passes on Postgres 16 |
+| 17 (post-deploy) | The matter picker is a scrollable radio list, not a `<select>` | A 16-option select misbehaved on the owner's phone | None |
+| Owner request | New workspaces default to **English**; this also defaults draft and briefing language. Client updates stay Hindi | Owner asked for English as the default display language | Existing workspaces keep their saved language |
+| Owner request | UI redesign ("cause list"): stamp-paper ground, court-ink text, one red-tape accent, manila court plaques; Tiro Devanagari Hindi + Mukta; ruled rows instead of cards; draft preview as legal paper with a red margin. New `tt()` for short inline words without the English gloss. Home heading reads "Today's cause list" | Owner asked for a more distinctive, better-looking frontend | None; all text strings the tests pin are unchanged except that heading |
 | 10+ | Devanagari facts with different digits from the original are dropped. Identifiers (cheque no., FIR no., sections, phone) are never converted | An LLM must not change house numbers or identifiers | None |
 | 10+ | The writer gets display-formatted facts (DD.MM.YYYY, ₹2,50,000) and a per-doc-type voice (notices: "you" / "my client", never complainant/accused) | The narrative used ISO dates and complaint terms inside a notice | None |
 | 11 | New `get_today` dependency (`app/deps.py`), used by workspace seeding and all pages | Tests pin the date, so fixed dates like 2026-12-14 never go stale | None |

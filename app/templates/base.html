@@ -3,16 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Vakil Sahayak{% endblock %} · वकील सहायक</title>
+  <title>{% block title %}Vakil Sahayak{% endblock %} — वकील सहायक</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Serif:wght@600;700&display=swap">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <meta name="theme-color" content="#b8232b">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;700&family=Tiro+Devanagari+Hindi:ital@0;1&display=swap">
   <link rel="stylesheet" href="/static/app.css">
   <script src="https://unpkg.com/htmx.org@2.0.4" defer></script>
 </head>
 <body>
   <header class="top">
     <div class="bar">
-      <a href="/" class="brand">वकील सहायक <span class="gloss">Vakil Sahayak</span></a>
+      <a href="/" class="brand"><span class="brand-hi">वकील सहायक</span><span class="brand-en">Vakil Sahayak</span></a>
       <form method="post" action="/settings/language" class="lang">
         <input type="hidden" name="next" value="{{ request.url.path }}">
         <input type="hidden" name="lang" value="{{ 'en' if ui_lang == 'hi' else 'hi' }}">

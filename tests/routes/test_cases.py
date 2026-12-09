@@ -147,7 +147,8 @@ def test_language_toggle(client, session, ws):
     assert r.status_code == 303 and r.headers["location"] == "/cases/1"
     session.refresh(ws)
     assert ws.language == "en"
-    assert "Today&#39;s cases" in client.get("/").text  # Jinja escapes the apostrophe
+    assert "Today&#39;s cause list" in client.get("/").text  # Jinja escapes the apostrophe
     r = client.post("/settings/language", data={"lang": "hi", "next": "//evil.example"}, follow_redirects=False)
     assert r.headers["location"] == "/"
+    assert "आज की वाद सूची" in client.get("/").text
     assert client.post("/settings/language", data={"lang": "fr"}).status_code == 422

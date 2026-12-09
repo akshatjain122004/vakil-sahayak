@@ -38,9 +38,17 @@ def home(request: Request, advocate: Advocate = Depends(get_workspace), session:
         select(Deadline).where(Deadline.advocate_id == advocate.id, Deadline.due >= today,
                                Deadline.due <= today + timedelta(days=DEADLINE_DAYS)).order_by(Deadline.due)
     ).all()
-    return page(request, "home.html", advocate, today=today, by_court=by_court, n_today=len(todays),
+    return page(request, "home.html", advocate, today=today, today_label=day_label(today), by_court=by_court, n_today=len(todays),
                 past_due=past_due, upcoming=upcoming, pre_lit=pre_lit, deadlines=deadlines, titles=titles,
                 tg_link=telegram_deep_link(settings, f"adv_{advocate.telegram_link_token}"))
+
+
+WEEKDAYS_HI = ["सोमवार", "मंगलवार", "बुधवार", "गुरुवार", "शुक्रवार", "शनिवार", "रविवार"]
+
+
+def day_label(d: date) -> tuple[str, str]:
+    from app.messaging.messages import hindi_date
+    return f"{d:%A}, {d.day} {d:%B %Y}", f"{WEEKDAYS_HI[d.weekday()]}, {hindi_date(d)}"
 
 
 def telegram_deep_link(settings: Settings, payload: str) -> str | None:

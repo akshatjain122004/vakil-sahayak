@@ -16,7 +16,14 @@ def t(ctx, en: str, hi: str) -> Markup:
     return Markup(escape(en))
 
 
+@pass_context
+def tt(ctx, en: str, hi: str) -> Markup:
+    """Short inline text in the workspace language, without the English gloss (for words inside a line)."""
+    return Markup(escape(hi if ctx.get("ui_lang", "hi") == "hi" else en))
+
+
 templates.env.globals["t"] = t
+templates.env.globals["tt"] = tt
 
 
 def plain(text: str) -> str:

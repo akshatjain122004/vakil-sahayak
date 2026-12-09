@@ -1,9 +1,9 @@
 {% extends "base.html" %}
 {% block title %}Draft{% endblock %}
 {% block content %}
-<p class="review">{{ label_hi }} · {{ label_en }}</p>
+<p class="review">{{ label_hi }}<span class="gloss">{{ label_en }}</span></p>
 <h1>{{ dt.label_hi }}</h1>
-<p class="sub">{{ dt.label_en }}{% if case %} · {{ case.title }}{% endif %}</p>
+<p class="sub">{{ dt.label_en }}{% if case %}<span class="gloss">{{ case.title }}</span>{% endif %}</p>
 
 <div class="actions">
   <a class="primary" href="/drafts/{{ draft.id }}/docx?lang={{ draft.language }}">{{ t("Download (.docx)", "डाउनलोड (.docx)") }}</a>
