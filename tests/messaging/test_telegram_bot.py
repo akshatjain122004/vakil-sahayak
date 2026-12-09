@@ -12,7 +12,7 @@ from app.workspace import create_workspace
 from tests.messaging.fakes import FakeTelegram
 
 TODAY = date(2026, 12, 9)
-CHAT = 5550001
+CHAT = 6123456789  # real Telegram ids exceed 32 bits
 
 
 @pytest.fixture

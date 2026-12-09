@@ -2,7 +2,7 @@
 import secrets
 from datetime import date, datetime
 
-from sqlalchemy import UniqueConstraint
+from sqlalchemy import BigInteger, Column, UniqueConstraint
 from sqlmodel import Field, SQLModel
 
 from app.clock import utcnow
@@ -19,7 +19,7 @@ class Advocate(SQLModel, table=True):
     enrollment_no: str = ""
     phone: str | None = None
     language: str = "hi"
-    telegram_chat_id: int | None = Field(default=None, index=True)
+    telegram_chat_id: int | None = Field(default=None, sa_column=Column(BigInteger, index=True))
     telegram_link_token: str = Field(default_factory=new_token, unique=True, index=True)
     created_at: datetime = Field(default_factory=utcnow)
     last_seen_at: datetime = Field(default_factory=utcnow, index=True)
@@ -31,7 +31,7 @@ class Client(SQLModel, table=True):
     name: str
     phone: str | None = None
     preferred_channel: str = "whatsapp"
-    telegram_chat_id: int | None = None
+    telegram_chat_id: int | None = Field(default=None, sa_column=Column(BigInteger))
     link_token: str = Field(default_factory=new_token, unique=True, index=True)
 
 
