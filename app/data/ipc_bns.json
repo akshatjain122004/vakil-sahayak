@@ -2,6 +2,7 @@
  "source": "Correspondence Table and Comparison Summary of the Bharatiya Nyaya Sanhita, 2023 (BNS) to the Indian Penal Code, 1860 (IPC). Central Academy for Police Training (CAPT), Bhopal, a BPR&D institution (© Anil Kishore Yadav, IPS, Director, CAPT Bhopal), June 2024. Copy read from https://www.keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BNS_to_IPC.pdf",
  "compiled_on": "2026-12-09",
  "method": "Transcribed row by row from the scanned table pages (the PDF has no text layer); every value was read from the source, not produced from model memory. Rows whose source text was internally inconsistent were left out (e.g. IPC 366). Spot-check against the PDF page given in 'page'. Titles come from the table's Subject column; change notes summarise its 'Summary of comparison' column. 'page' is the PDF page.",
+ "cross_checked_with": "Rajasthan State Judicial Academy, Jodhpur — Reference Material on New Criminal Laws, 2023 (orientation programme, 25–26 May 2024), https://cdnbbsr.s3waas.gov.in/s3ec02907edb0aa6986220dbffb79a7885/uploads/2024/05/2024052146.pdf. 15 of these sections appear there (302, 304, 304A, 307, 352, 363A, 375, 376, 379, 384, 403, 406, 500 and others); all agree. For 363A it names the sub-section 139(2) (maiming for begging) where this table gives section 139.",
  "entries": [
   {
    "ipc": "34",
