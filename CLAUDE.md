@@ -11,9 +11,10 @@ Hindi-first, voice-first AI assistant for district-court advocates in India. An 
 ## End of every task (required)
 
 1. Check the task against the **Definition of done** in `BUILD_PLAN.md`: TDD, named tests, full suite green, Expected lines checked, safety invariants intact.
-2. **Update `BUILD_PLAN.md`**: the task's status and date, the phase status, "Next task", the test count, and the decision log for any deviation.
-3. Commit (the plan's message, ending with the co-author line) and `git push origin feat/mvp`.
-4. If you're using the superpowers executing-plans workflow, also append to the local ledger `.superpowers/sdd/2026-12-09-vakil-sahayak/progress.md`. It's git-ignored and local only; `BUILD_PLAN.md` is the shared record.
+2. **Update `BUILD_PLAN.md`**: the task's status and date, the phase status, "Next task", the test count, and the decision log for any deviation. This includes fixes and changes made **outside** a numbered task (post-deploy fixes, owner requests).
+3. **Update this `CLAUDE.md`** when the task adds a module, route, command, env var or a new gotcha. Commit both docs with the code, not later.
+4. Commit (the plan's message, ending with the co-author line) and `git push origin feat/mvp`.
+5. If you're using the superpowers executing-plans workflow, also append to the local ledger `.superpowers/sdd/2026-12-09-vakil-sahayak/progress.md`. It's git-ignored and local only; `BUILD_PLAN.md` is the shared record.
 
 ## Commands
 
@@ -22,8 +23,12 @@ uv sync                                   # install deps (Python 3.12, .venv)
 uv run pytest -q                          # full test suite (must stay green)
 uv run pytest tests/deadlines -v          # one area
 uv run uvicorn app.main:app --reload      # dev server → http://localhost:8000
-uv run python scripts/poll_telegram.py    # local Telegram bot (from Task 14)
+uv run python scripts/poll_telegram.py    # local Telegram bot (deletes any webhook)
+uv run python scripts/set_webhook.py https://vakil-sahayak.onrender.com   # point the bot back at Render
+TEST_DATABASE_URL=<neon url> uv run pytest tests/routes -q   # suite on Postgres: DROPS ALL TABLES, never use a DB with real data
 ```
+
+**Deployed:** https://vakil-sahayak.onrender.com (Render free, Docker, `render.yaml`), Neon Postgres, cron-job.org. Deploy steps are in `README.md`.
 
 `.env` holds the real keys and is git-ignored. `.env.example` lists every variable. ffmpeg must be installed (`ffmpeg`/`ffprobe` on PATH).
 
@@ -38,13 +43,19 @@ uv run python scripts/poll_telegram.py    # local Telegram bot (from Task 14)
 ```
 app/
   main.py config.py clock.py db.py models.py workspace.py deps.py
+  limits.py templating.py                         ← quotas, rate limit, client_ip; page() + t(en, hi)
   deadlines/   calendar.py s138.py ics.py         ← statutory dates (pure code)
   drafting/    amount.py doctypes.py llm.py render.py
   stt/         audio.py sarvam.py
   cases/       source.py                          ← CaseSource / MockCaseSource
-  routes/      pages.py (+ drafts, cases, bns, jobs, telegram to come)
+  bns/         mapper.py                          ← IPC→BNS lookup over data/ipc_bns.json
+  messaging/   messages.py notifier.py telegram_bot.py
+  services/    drafts.py hearings.py briefing.py
+  routes/      pages.py drafts.py cases.py bns.py jobs.py telegram.py
   templates/   *.html, drafts/<doc_type>/<lang>.txt.j2
-  data/        court_holidays.json (+ ipc_bns.json to come)
+  data/        court_holidays.json ipc_bns.json
+scripts/       poll_telegram.py set_webhook.py
+Dockerfile render.yaml
 tests/         mirrors app/
 ```
 
@@ -74,3 +85,8 @@ tests/         mirrors app/
 - In tests, call `client.cookies.clear()` before setting a forged cookie, or the old cookie is still sent.
 - MediaRecorder webm has no duration header; `audio_duration` falls back to decoding.
 - The table for `Case` is named `cases`, because `case` is reserved in SQL.
+- **Postgres is stricter than SQLite.** Telegram chat ids need `BigInteger` (SQLite accepted them as int). Run the suite with `TEST_DATABASE_URL` before trusting a model change.
+- `make_engine` rewrites `postgres://` URLs to `postgresql+psycopg://`. Neon sessions are UTC; its pooled endpoint rejects `options=-c timezone=…`.
+- **Client IP on Render:** Cloudflare sets `True-Client-IP` / `CF-Connecting-IP` and overwrites client values. `X-Forwarded-For` is only appended to, so its first entry can be spoofed. `client_ip()` checks them in that order.
+- New workspaces default to **English** (`Advocate.language = "en"`); the header toggle switches to Hindi. Tests that expect Hindi UI must set the language first.
+- `scripts/poll_telegram.py` deletes the webhook; run `set_webhook.py` afterwards or the live bot goes quiet.

@@ -23,8 +23,9 @@ This file tracks status. **Update it at the end of every task** (see "How to upd
 | 6 | Telegram voice & launch | 18–19 | ⬜ Not started |
 | 7 | Final review & release | — | ⬜ Not started |
 
-**Next task:** Task 17: deploy to Render + Neon + cron-job.org.
-**Test suite:** 242 passing (`uv run pytest -q`), as of Task 16.
+**Next task:** finish Task 17's open checks (phone test, webhook, cron jobs), then Task 18: Telegram voice → draft.
+**Test suite:** 251 passing (`uv run pytest -q`) at `daae3a1`, as of 2026-12-10.
+**Live:** https://vakil-sahayak.onrender.com (`/healthz` → `{"ok":true}`, checked 2026-12-10).
 
 Legend: ✅ complete · 🟡 in progress · ⬜ not started · ⛔ blocked
 
@@ -116,7 +117,7 @@ A task is complete only when **all** of these are true:
 | # | Task | Completion requirements | Status |
 |---|---|---|---|
 | 16 | Spend caps, rate limit, privacy | 10 STT and 20 LLM runs per workspace per day. Global daily cap (`GLOBAL_DAILY_CAP`). 30 POST/min per IP on `/drafts*` → 429. At the cap: "Demo limit reached for today", while cases, mapper and briefing keep working. Privacy notice on home and new-draft. Clips over 90 s get a clear message. | ✅ 2026-12-09 (dev server: 31st POST → 429) |
-| 17 | Deploy: Render + Neon + cron-job.org | Dockerfile (python 3.12-slim + ffmpeg). `render.yaml` (free, docker, `/healthz`). Suite passes against Neon Postgres. Live site works on a phone. `set_webhook.py` → pending 0. Cron jobs: briefing 07:00 IST, cleanup 03:00, healthz every 10 min. README deploy section. | ⬜ |
+| 17 | Deploy: Render + Neon + cron-job.org | Dockerfile (python 3.12-slim + ffmpeg). `render.yaml` (free, docker, `/healthz`). Suite passes against Neon Postgres. Live site works on a phone. `set_webhook.py` → pending 0. Cron jobs: briefing 07:00 IST, cleanup 03:00, healthz every 10 min. README deploy section. | 🟡 2026-12-10. Done: Dockerfile, `render.yaml`, `set_webhook.py`, README deploy section, `TEST_DATABASE_URL` for running the suite on Postgres, service live with `/healthz` OK. Post-deploy fixes: rate-limit IP header (728a88a), bigint Telegram chat ids (deb39b5). **Not yet recorded as checked:** live site on a phone, webhook pending 0, the 3 cron-job.org jobs returning 200 |
 
 ## Phase 6 — Telegram voice & launch ⬜
 
@@ -212,6 +213,18 @@ Each entry: what was decided, why, and the cost if wrong.
 | 12 | IPC 366 left out | The source's subject text for 366 → BNS 87 doesn't fit the section, so the row is suspect | One fewer section (63 remain) |
 | 12 | `ipc_title` = `bns_title` = the table's Subject column | The table gives one subject per row | IPC headings that BNS reworded show the BNS wording |
 | 10 | Affidavit says "S/o / D/o / W/o" (Hindi "पुत्र / पुत्री / पत्नी") | The facts have no gender field; the advocate strikes out what doesn't apply | One more edit for the advocate |
+
+### After deploy (2026-12-10)
+
+| Task | Decision | Why | Cost if wrong |
+|---|---|---|---|
+| 17 | `normalize_db_url` rewrites `postgres://` / `postgresql://` to `postgresql+psycopg://` | Neon and Render hand out URLs without the driver | None |
+| 17 | No session timezone is set on Postgres; timestamps are read back as UTC | Neon sessions default to UTC (checked live), and the pooled endpoint rejects `options=-c timezone=…` | Wrong times if Neon's default changes |
+| 17 | `TEST_DATABASE_URL` runs the suite on a real Postgres, dropping all tables before and after each test | Task 17 requires the suite to pass on Neon | Pointing it at a database with real data wipes it |
+| 17 | Rate-limit key is `True-Client-IP`, then `CF-Connecting-IP`, then the first `X-Forwarded-For` (closes the Task 16 open item) | On Render, Cloudflare overwrites those two headers (checked live); `X-Forwarded-For` is only appended to, so a client can spoof its first entry | None |
+| 17 | `telegram_chat_id` columns are `BigInteger` | Real Telegram chat ids exceed 32 bits; Postgres rejected them (SQLite didn't) | None |
+| Post-deploy | New draft picks the matter from a tap-able list, not a long `<select>` | A long dropdown was hard to use on a phone | None |
+| Post-deploy | New workspaces default to **English** (`Advocate.language = "en"`); the हिंदी toggle stays in the header, and drafts are still produced in both languages | Owner's call for the public demo | Hindi-speaking visitors have to tap the toggle once |
 
 ## Deferred minors
 
