@@ -183,7 +183,7 @@ Each entry: what was decided, why, and the cost if wrong.
 | 11 | Home also has a collapsed "All other cases" list (upcoming + pre-litigation) | Otherwise cases not listed today are unreachable from the dashboard | None |
 | 12 | Source: the CAPT Bhopal (BPR&D) "Correspondence Table and Comparison Summary of BNS to IPC" (June 2024), read from a Kerala Prisons (govt) copy | No MHA-hosted table was found; CAPT Bhopal is BPR&D's police training academy | If MHA's own table differs anywhere, those rows need re-checking |
 | 12 | The PDF is a scan with no text layer, so Claude transcribed each row by reading the page images. Every entry stores its PDF `page` | No OCR installed; values are read from the source, not recalled | A misread digit: the owner should spot-check against the cited page |
-| 12 | Cross-checked against the Rajasthan State Judicial Academy reference material (May 2024): 15 overlapping sections, all agree | No Rajasthan Police table found online; RSJA is the Rajasthan source | None |
+| 12 | Cross-checked against the Rajasthan State Judicial Academy reference material (May 2024): 13 overlapping sections: 12 match exactly, and for 363A it gives the finer sub-section 139(2) | No Rajasthan Police table found online; RSJA is the Rajasthan source | None |
 | 12 | IPC 366 left out | The source's subject text for 366 → BNS 87 doesn't fit the section, so the row is suspect | One fewer section (63 remain) |
 | 12 | `ipc_title` = `bns_title` = the table's Subject column | The table gives one subject per row | IPC headings that BNS reworded show the BNS wording |
 | 10 | Affidavit says "S/o / D/o / W/o" (Hindi "पुत्र / पुत्री / पत्नी") | The facts have no gender field; the advocate strikes out what doesn't apply | One more edit for the advocate |
