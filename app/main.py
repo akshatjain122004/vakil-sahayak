@@ -24,6 +24,10 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
     app = FastAPI(title="Vakil Sahayak", lifespan=lifespan)
     app.state.settings = settings
 
+    from app.limits import RateLimiter, rate_limit_middleware
+    app.state.rate_limiter = RateLimiter(per_minute=30)
+    app.middleware("http")(rate_limit_middleware(app.state.rate_limiter))
+
     @app.middleware("http")
     async def workspace_cookie(request, call_next):
         response = await call_next(request)

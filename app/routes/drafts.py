@@ -14,6 +14,7 @@ from app.deps import get_extractor, get_narrative_writer, get_today, get_transcr
 from app.drafting.doctypes import DOC_TYPES, FIELD_LABELS, validate_facts
 from app.drafting.llm import LLMUnavailable
 from app.drafting.render import _TEMPLATES
+from app.limits import LIMIT_MESSAGE, QuotaExceeded, consume_quota
 from app.models import Advocate, Case
 from app.services import drafts as svc
 from app.stt.audio import AudioTooLong
@@ -50,6 +51,14 @@ def _new_page(request, session, advocate, *, error=None, transcript="", doc_type
                  language=language or advocate.language, case_id=case_id)
 
 
+def _charged(session: Session, advocate: Advocate, kind: str, today: date, settings: Settings) -> bool:
+    try:
+        consume_quota(session, advocate.id, kind, today, settings)
+    except QuotaExceeded:
+        return False
+    return True
+
+
 @router.get("/new", response_class=HTMLResponse)
 def new_draft(request: Request, case_id: int | None = None, advocate: Advocate = Depends(get_workspace),
               session: Session = Depends(get_session)):
@@ -64,11 +73,14 @@ def new_draft(request: Request, case_id: int | None = None, advocate: Advocate =
 @router.post("/transcribe", response_class=HTMLResponse)
 def transcribe(request: Request, audio: UploadFile = File(...), typed: str = Form(""),
                advocate: Advocate = Depends(get_workspace), transcriber=Depends(get_transcriber),
-               settings: Settings = Depends(get_settings)):
+               settings: Settings = Depends(get_settings), session: Session = Depends(get_session),
+               today: date = Depends(get_today)):
     error, text = None, typed
     data = audio.file.read(MAX_UPLOAD_BYTES + 1)
     if len(data) > MAX_UPLOAD_BYTES:
         error = ("The recording is too large.", "रिकॉर्डिंग बहुत बड़ी है।")
+    elif not _charged(session, advocate, "stt", today, settings):
+        error = LIMIT_MESSAGE
     else:
         try:
             heard = transcriber.transcribe(data, max_seconds=settings.max_audio_seconds)
@@ -85,7 +97,7 @@ def transcribe(request: Request, audio: UploadFile = File(...), typed: str = For
 def create(request: Request, doc_type: str = Form(...), language: str = Form(...), transcript: str = Form(""),
            case_id: str = Form(""), advocate: Advocate = Depends(get_workspace),
            session: Session = Depends(get_session), extractor=Depends(get_extractor),
-           today: date = Depends(get_today)):
+           today: date = Depends(get_today), settings: Settings = Depends(get_settings)):
     if doc_type not in {dt.key for dt in available_doc_types()} or language not in svc.LANGS:
         raise HTTPException(422, "Unknown document type or language")
     cid = int(case_id) if case_id.strip().isdigit() else None
@@ -93,6 +105,9 @@ def create(request: Request, doc_type: str = Form(...), language: str = Form(...
         return _new_page(request, session, advocate, status_code=422, doc_type=doc_type, language=language,
                          case_id=cid, error=("Please record or type the facts first.",
                                              "कृपया पहले तथ्य बोलें या टाइप करें।"))
+    if not _charged(session, advocate, "llm", today, settings):
+        return _new_page(request, session, advocate, status_code=429, error=LIMIT_MESSAGE, transcript=transcript,
+                         doc_type=doc_type, language=language, case_id=cid)
     try:
         draft = svc.create_draft(session, advocate, doc_type=doc_type, language=language, transcript=transcript,
                                  case_id=cid, extractor=extractor, today=today)
@@ -142,11 +157,19 @@ def confirm_form(request: Request, draft_id: int, advocate: Advocate = Depends(g
 @router.post("/{draft_id}/confirm", response_class=HTMLResponse)
 async def confirm_submit(request: Request, draft_id: int, advocate: Advocate = Depends(get_workspace),
                          session: Session = Depends(get_session), writer=Depends(get_narrative_writer),
-                         today: date = Depends(get_today)):
+                         today: date = Depends(get_today), settings: Settings = Depends(get_settings)):
     draft = _draft_or_404(session, advocate, draft_id)
     form = {k: v for k, v in (await request.form()).items() if isinstance(v, str)}
+    advocate_id = advocate.id
+
+    def charge():
+        consume_quota(session, advocate_id, "llm", today, settings)
+
     try:
-        issues = await run_in_threadpool(svc.confirm_draft, session, advocate, draft, form, writer, today)
+        issues = await run_in_threadpool(svc.confirm_draft, session, advocate, draft, form, writer, today, charge)
+    except QuotaExceeded:
+        session.refresh(draft)
+        return _confirm_page(request, advocate, draft, form, [], status_code=429, error=LIMIT_MESSAGE)
     except LLMUnavailable:
         return _confirm_page(request, advocate, draft, form, [], status_code=503, error=LLM_DOWN)
     if issues:

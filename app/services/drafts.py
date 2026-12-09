@@ -118,9 +118,13 @@ def _pre_litigation_case(session: Session, advocate: Advocate, draft: Draft, fac
 
 
 def confirm_draft(session: Session, advocate: Advocate, draft: Draft, form: dict[str, str], writer,
-                  today: date) -> list[FactIssue]:
+                  today: date, charge=None) -> list[FactIssue]:
+    """Validate the form; if complete, write the narrative and save. `charge()` runs just before the LLM call
+    (the spend-cap check) and may raise to stop it."""
     facts, issues = parse_form(draft.doc_type, form)
     issues += [i for i in validate_facts(draft.doc_type, facts, today) if i.field not in {x.field for x in issues}]
+    if not issues and charge is not None:
+        charge()  # before touching the draft: if it raises, the draft keeps its facts and narratives together
     draft.facts_json = facts.model_dump_json()
     if issues:
         session.add(draft)

@@ -19,12 +19,12 @@ This file tracks status. **Update it at the end of every task** (see "How to upd
 | 2 | Workspaces & web drafting | 8–10 | ✅ Complete |
 | 3 | Practice management | 11–12 | ✅ Complete |
 | 4 | Messaging & scheduled jobs | 13–15 | ✅ Complete |
-| 5 | Hardening & deployment | 16–17 | ⬜ Not started |
+| 5 | Hardening & deployment | 16–17 | 🟡 In progress |
 | 6 | Telegram voice & launch | 18–19 | ⬜ Not started |
 | 7 | Final review & release | — | ⬜ Not started |
 
-**Next task:** Task 16: spend caps, rate limit, privacy.
-**Test suite:** 225 passing (`uv run pytest -q`), as of Task 15.
+**Next task:** Task 17: deploy to Render + Neon + cron-job.org.
+**Test suite:** 242 passing (`uv run pytest -q`), as of Task 16.
 
 Legend: ✅ complete · 🟡 in progress · ⬜ not started · ⛔ blocked
 
@@ -107,7 +107,7 @@ A task is complete only when **all** of these are true:
 | 14 | Telegram bot, linking, client updates | Webhook verifies the secret header (403 otherwise) and runs the handler in the background. `/start adv_…`, `/start cli_…`, bad token → "expired". `/today`. "Send briefing now". Deep links on home and the client card. `scripts/poll_telegram.py` for local dev. **Manual:** a real bot links and replies. | ✅ 2026-12-09 (real @vakil_sahayak_bot via poller: advocate link, /today, Send briefing now, client link, hearing → Telegram update, all checked by the owner) |
 | 15 | Cron job endpoints | `POST /jobs/briefing` and `/jobs/cleanup` need `X-Jobs-Secret` (403 otherwise). Briefing is idempotent through the unique `BriefingLog`; a failed send can be retried. Cleanup deletes workspaces idle for 7+ days and old usage rows. | ✅ 2026-12-09 (dev server: briefing job sent 1 to the real linked chat, then 0; no header → 403) |
 
-## Phase 5 — Hardening & deployment ⬜
+## Phase 5 — Hardening & deployment 🟡
 
 **Goal:** a public, free, abuse-resistant deployment.
 
@@ -115,7 +115,7 @@ A task is complete only when **all** of these are true:
 
 | # | Task | Completion requirements | Status |
 |---|---|---|---|
-| 16 | Spend caps, rate limit, privacy | 10 STT and 20 LLM runs per workspace per day. Global daily cap (`GLOBAL_DAILY_CAP`). 30 POST/min per IP on `/drafts*` → 429. At the cap: "Demo limit reached for today", while cases, mapper and briefing keep working. Privacy notice on home and new-draft. Clips over 90 s get a clear message. | ⬜ |
+| 16 | Spend caps, rate limit, privacy | 10 STT and 20 LLM runs per workspace per day. Global daily cap (`GLOBAL_DAILY_CAP`). 30 POST/min per IP on `/drafts*` → 429. At the cap: "Demo limit reached for today", while cases, mapper and briefing keep working. Privacy notice on home and new-draft. Clips over 90 s get a clear message. | ✅ 2026-12-09 (dev server: 31st POST → 429) |
 | 17 | Deploy: Render + Neon + cron-job.org | Dockerfile (python 3.12-slim + ffmpeg). `render.yaml` (free, docker, `/healthz`). Suite passes against Neon Postgres. Live site works on a phone. `set_webhook.py` → pending 0. Cron jobs: briefing 07:00 IST, cleanup 03:00, healthz every 10 min. README deploy section. | ⬜ |
 
 ## Phase 6 — Telegram voice & launch ⬜
@@ -191,6 +191,13 @@ Each entry: what was decided, why, and the cost if wrong.
 | 15 | Usage rows are kept for today and the 2 days before (IST); older ones are deleted | "Older than 2 days" | None |
 | 15 | Only web visits update `last_seen_at`; Telegram use does not | As planned | A workspace used only through Telegram is deleted after 7 days |
 | 15 | Cleanup compares tz-aware `now - 7 days` with `last_seen_at` | Works on SQLite; Postgres is checked when the suite runs on Neon in Task 17 | Wrong cutoff on Postgres until then |
+| 16 | Confirm uses quota only when the form is complete (just before the narrative LLM call), and before the draft is changed | Fixing a typo in an incomplete form must not burn quota; a refused confirm must not leave new facts with an old narrative | None |
+| 16 | The "other language" narrative (written once per draft on first .docx/preview) is not counted | It is cached and bounded by the drafts already counted | One extra LLM call per draft per day at most |
+| 16 | Quota rows are created first, then locked in a fixed order (workspace, global stt, global llm) | A commit while creating a row would release earlier locks; fixed order avoids deadlocks | None |
+| 16 | Transcribe over quota answers 200 with the limit message in the transcript box (keeps typed text); extract and confirm answer 429 | The recorder swaps in the 200 partial; the full pages show the message | None |
+| 16 | Rate-limit key is the **first** `X-Forwarded-For` entry, as planned | As planned | If Render appends to a client-sent header, the key can be spoofed; check headers on Render in Task 17. Spend caps still hold |
+| 16 | The recorder shows "Too many requests" on 429 instead of "could not transcribe" | Clearer | None |
+| 16 | Telegram voice quota is left to Task 18 | Voice drafting arrives there | None |
 | 10+ | Devanagari facts with different digits from the original are dropped. Identifiers (cheque no., FIR no., sections, phone) are never converted | An LLM must not change house numbers or identifiers | None |
 | 10+ | The writer gets display-formatted facts (DD.MM.YYYY, ₹2,50,000) and a per-doc-type voice (notices: "you" / "my client", never complainant/accused) | The narrative used ISO dates and complaint terms inside a notice | None |
 | 11 | New `get_today` dependency (`app/deps.py`), used by workspace seeding and all pages | Tests pin the date, so fixed dates like 2026-12-14 never go stale | None |

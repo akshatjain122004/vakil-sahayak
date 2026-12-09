@@ -66,6 +66,11 @@
     status.textContent = say("Transcribing…", "लिखित रूप में बदला जा रहा है…");
     try {
       const r = await fetch("/drafts/transcribe", { method: "POST", body: form, headers: { "HX-Request": "true" } });
+      if (r.status === 429) {
+        status.textContent = say("Too many requests: wait a minute and try again.",
+                                 "बहुत अधिक अनुरोध — एक मिनट रुककर फिर प्रयास करें।");
+        return;
+      }
       if (!r.ok) throw new Error("HTTP " + r.status);
       document.getElementById("transcript-box").outerHTML = await r.text();
       status.textContent = say("Check the text below, then extract facts.", "नीचे का पाठ जाँचें, फिर तथ्य निकालें।");
