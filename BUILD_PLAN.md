@@ -19,7 +19,7 @@ This file tracks status. **Update it at the end of every task** (see "How to upd
 | 2 | Workspaces & web drafting | 8–10 | ✅ Complete |
 | 3 | Practice management | 11–12 | ✅ Complete |
 | 4 | Messaging & scheduled jobs | 13–15 | ✅ Complete |
-| 5 | Hardening & deployment | 16–17 | 🟡 In progress |
+| 5 | Hardening & deployment | 16–17 | ✅ Complete |
 | 6 | Telegram voice & launch | 18–19 | ⬜ Not started |
 | 7 | Final review & release | — | ⬜ Not started |
 
@@ -108,11 +108,11 @@ A task is complete only when **all** of these are true:
 | 14 | Telegram bot, linking, client updates | Webhook verifies the secret header (403 otherwise) and runs the handler in the background. `/start adv_…`, `/start cli_…`, bad token → "expired". `/today`. "Send briefing now". Deep links on home and the client card. `scripts/poll_telegram.py` for local dev. **Manual:** a real bot links and replies. | ✅ 2026-12-09 (real @vakil_sahayak_bot via poller: advocate link, /today, Send briefing now, client link, hearing → Telegram update, all checked by the owner) |
 | 15 | Cron job endpoints | `POST /jobs/briefing` and `/jobs/cleanup` need `X-Jobs-Secret` (403 otherwise). Briefing is idempotent through the unique `BriefingLog`; a failed send can be retried. Cleanup deletes workspaces idle for 7+ days and old usage rows. | ✅ 2026-12-09 (dev server: briefing job sent 1 to the real linked chat, then 0; no header → 403) |
 
-## Phase 5 — Hardening & deployment 🟡
+## Phase 5 — Hardening & deployment ✅
 
 **Goal:** a public, free, abuse-resistant deployment.
 
-**Phase exit criteria:** the live `https://<app>.onrender.com` works on a phone (microphone included). The Telegram webhook is set. 3 cron-job.org jobs return 200. Spend caps are enforced.
+**Phase exit criteria:** ✅ the live `https://vakil-sahayak.onrender.com` works on a phone (microphone included). The Telegram webhook is set. 3 cron-job.org jobs return 200. Spend caps are enforced.
 
 | # | Task | Completion requirements | Status |
 |---|---|---|---|
