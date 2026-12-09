@@ -90,6 +90,13 @@ class _Req:
         self.client = type("C", (), {"host": host})()
 
 
+def test_client_ip_prefers_edge_headers():
+    # Render sits behind Cloudflare, which overwrites these; a client-sent X-Forwarded-For is only appended to.
+    assert client_ip(_Req({"true-client-ip": "49.36.9.9", "cf-connecting-ip": "1.1.1.1",
+                           "x-forwarded-for": "6.6.6.6, 49.36.9.9"})) == "49.36.9.9"
+    assert client_ip(_Req({"cf-connecting-ip": "49.36.9.8", "x-forwarded-for": "6.6.6.6"})) == "49.36.9.8"
+
+
 def test_client_ip_prefers_forwarded_for():
     assert client_ip(_Req({"x-forwarded-for": "49.36.1.2, 10.1.1.1"})) == "49.36.1.2"
     assert client_ip(_Req({})) == "10.0.0.1"

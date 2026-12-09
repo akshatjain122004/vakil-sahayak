@@ -63,8 +63,13 @@ def consume_quota(session: Session, advocate_id: int, kind: Kind, today: date, s
 
 
 def client_ip(request) -> str:
-    forwarded = request.headers.get("x-forwarded-for", "")
-    first = forwarded.split(",")[0].strip()
+    """The visitor's IP. On Render, Cloudflare in front sets True-Client-IP / CF-Connecting-IP (overwriting any
+    client-sent value, checked live); X-Forwarded-For is only appended to, so it is the last resort."""
+    for header in ("true-client-ip", "cf-connecting-ip"):
+        value = request.headers.get(header, "").strip()
+        if value:
+            return value
+    first = request.headers.get("x-forwarded-for", "").split(",")[0].strip()
     if first:
         return first
     return request.client.host if request.client else "unknown"
