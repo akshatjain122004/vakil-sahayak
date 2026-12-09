@@ -89,3 +89,7 @@ section.card { margin: 1rem 0; }
 .tools { display: flex; flex-direction: column; gap: 8px; margin-top: 2rem; }
 .secondary:disabled { opacity: .5; cursor: not-allowed; }
 .danger { color: var(--err); background: none; border: 0; font: inherit; cursor: pointer; }
+.result { margin-top: 1rem; }
+.map { font-size: 1.4rem; margin: 0 0 .4rem; }
+.map strong { color: var(--accent); }
+.source small { display: block; margin-top: 4px; font-size: .75rem; word-break: break-word; }

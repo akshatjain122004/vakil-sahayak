@@ -17,14 +17,14 @@ This file tracks status. **Update it at the end of every task** (see "How to upd
 |---|---|---|---|
 | 1 | Drafting core | 1–7 | ✅ Complete |
 | 2 | Workspaces & web drafting | 8–10 | ✅ Complete |
-| 3 | Practice management | 11–12 | 🟡 In progress (11 done) |
+| 3 | Practice management | 11–12 | ✅ Complete |
 | 4 | Messaging & scheduled jobs | 13–15 | ⬜ Not started |
 | 5 | Hardening & deployment | 16–17 | ⬜ Not started |
 | 6 | Telegram voice & launch | 18–19 | ⬜ Not started |
 | 7 | Final review & release | — | ⬜ Not started |
 
-**Next task:** Task 12: IPC → BNS mapper.
-**Test suite:** 127 passing (`uv run pytest -q`), as of Task 11.
+**Next task:** Task 13: messages & Notifier.
+**Test suite:** 142 passing (`uv run pytest -q`), as of Task 12.
 
 Legend: ✅ complete · 🟡 in progress · ⬜ not started · ⛔ blocked
 
@@ -84,16 +84,16 @@ A task is complete only when **all** of these are true:
 | 9 | Drafting web flow | `/drafts/new` → transcribe (HTMX) → `POST /drafts` → confirm (missing fields in red) → result. `/docx?lang=` rebuilt on demand, plus "other language". `/ics`. New matter auto-creates a pre-litigation Case + Client. s138 saves 5 Deadlines. Transcription failure offers typed input. Cross-workspace → 404. Advocate name prefilled from the workspace. **Manual:** a real recording on desktop Chrome, and the Hindi .docx renders in Word/LibreOffice. | ✅ 2026-12-09 (real OpenAI + Sarvam; Hindi .docx checked in LibreOffice; live mic recording in Chrome checked by the owner) |
 | 10 | Legal notice, affidavit, bail templates | en + hi for all 3. Bail: "480 BNSS" for magistrate, "483 BNSS" for sessions, with a `# verify` note. All render with StrictUndefined, and the .docx opens. | ✅ 2026-12-09 |
 
-## Phase 3 — Practice management 🟡
+## Phase 3 — Practice management ✅
 
 **Goal:** the advocate's day: today's cases by court, hearings, the IPC→BNS lookup.
 
-**Phase exit criteria:** the dashboard shows today's cases grouped by court, past-due cases, and deadlines for the next 7 days. A simulated hearing updates the next date. IPC 420 → BNS 318(4).
+**Phase exit criteria:** ✅ the dashboard shows today's cases grouped by court, past-due cases, and deadlines for the next 7 days. A simulated hearing updates the next date. IPC 420 → BNS 318(4).
 
 | # | Task | Completion requirements | Status |
 |---|---|---|---|
 | 11 | Dashboard, case detail, hearings | Home: privacy notice, today's cases by court, past-due with "Refresh (mock eCourts)", upcoming deadlines, new draft, reset, Hindi/English toggle. Case page: hearings, deadlines, simulate hearing, add CNR (16 alphanumeric, uppercased, else 400), edit client phone and channel. `record_hearing` returns `(Hearing, Delivery \| None)`. Cross-workspace → 404. | ✅ 2026-12-09 |
-| 12 | IPC → BNS mapper | ≥50 sections compiled **by hand from the official MHA/BPR&D table**, with source and date in the JSON. Accepts "IPC 498-A", "498a", "धारा 420". 420→318(4), 302→103(1), 498A→85, 379→303(2). Unknown → "not in table". | ⬜ |
+| 12 | IPC → BNS mapper | ≥50 sections compiled **by hand from the official MHA/BPR&D table**, with source and date in the JSON. Accepts "IPC 498-A", "498a", "धारा 420". 420→318(4), 302→103(1), 498A→85, 379→303(2). Unknown → "not in table". | ✅ 2026-12-09 (63 sections) |
 
 ## Phase 4 — Messaging & scheduled jobs ⬜
 
@@ -181,6 +181,10 @@ Each entry: what was decided, why, and the cost if wrong.
 | 11 | Client phone: loose format check (digits, spaces, +, -), stored as typed | `normalize_in_phone` arrives in Task 13 | Unnormalized phones until Task 13 |
 | 11 | "Send briefing now" is shown disabled ("coming soon") | Telegram is wired in Task 14 | None |
 | 11 | Home also has a collapsed "All other cases" list (upcoming + pre-litigation) | Otherwise cases not listed today are unreachable from the dashboard | None |
+| 12 | Source: the CAPT Bhopal (BPR&D) "Correspondence Table and Comparison Summary of BNS to IPC" (June 2024), read from a Kerala Prisons (govt) copy | No MHA-hosted table was found; CAPT Bhopal is BPR&D's police training academy | If MHA's own table differs anywhere, those rows need re-checking |
+| 12 | The PDF is a scan with no text layer, so Claude transcribed each row by reading the page images. Every entry stores its PDF `page` | No OCR installed; values are read from the source, not recalled | A misread digit: the owner should spot-check against the cited page |
+| 12 | IPC 366 left out | The source's subject text for 366 → BNS 87 doesn't fit the section, so the row is suspect | One fewer section (63 remain) |
+| 12 | `ipc_title` = `bns_title` = the table's Subject column | The table gives one subject per row | IPC headings that BNS reworded show the BNS wording |
 | 10 | Affidavit says "S/o / D/o / W/o" (Hindi "पुत्र / पुत्री / पत्नी") | The facts have no gender field; the advocate strikes out what doesn't apply | One more edit for the advocate |
 
 ## Deferred minors

@@ -1,0 +1,574 @@
+{
+ "source": "Correspondence Table and Comparison Summary of the Bharatiya Nyaya Sanhita, 2023 (BNS) to the Indian Penal Code, 1860 (IPC). Central Academy for Police Training (CAPT), Bhopal, a BPR&D institution (© Anil Kishore Yadav, IPS, Director, CAPT Bhopal), June 2024. Copy read from https://www.keralaprisons.gov.in/userfiles/act-and-rules/comparison_summary_BNS_to_IPC.pdf",
+ "compiled_on": "2026-12-09",
+ "method": "Transcribed row by row from the scanned table pages (the PDF has no text layer); every value was read from the source, not produced from model memory. Rows whose source text was internally inconsistent were left out (e.g. IPC 366). Spot-check against the PDF page given in 'page'. Titles come from the table's Subject column; change notes summarise its 'Summary of comparison' column. 'page' is the PDF page.",
+ "entries": [
+  {
+   "ipc": "34",
+   "ipc_title": "Acts done by several persons in furtherance of common intention",
+   "bns": "3(5)",
+   "bns_title": "Acts done by several persons in furtherance of common intention",
+   "change_en": "Section is included as a sub-section in BNS without heading. No other change.",
+   "change_hi": "धारा बीएनएस में बिना शीर्षक उप-धारा के रूप में शामिल। अन्य कोई परिवर्तन नहीं।",
+   "page": 4
+  },
+  {
+   "ipc": "120A",
+   "ipc_title": "Criminal conspiracy (definition)",
+   "bns": "61(1)",
+   "bns_title": "Criminal conspiracy (definition)",
+   "change_en": "IPC section is included as a sub-section in BNS; no other change.",
+   "change_hi": "आईपीसी की धारा बीएनएस में उप-धारा के रूप में शामिल; अन्य कोई परिवर्तन नहीं।",
+   "page": 8
+  },
+  {
+   "ipc": "120B",
+   "ipc_title": "Punishment of criminal conspiracy",
+   "bns": "61(2)",
+   "bns_title": "Punishment of criminal conspiracy",
+   "change_en": "IPC section is included as a sub-section in BNS, without heading.",
+   "change_hi": "आईपीसी की धारा बीएनएस में बिना शीर्षक उप-धारा के रूप में शामिल।",
+   "page": 8
+  },
+  {
+   "ipc": "299",
+   "ipc_title": "Culpable homicide",
+   "bns": "100",
+   "bns_title": "Culpable homicide",
+   "change_en": "No change.",
+   "change_hi": "कोई परिवर्तन नहीं।",
+   "page": 11
+  },
+  {
+   "ipc": "300",
+   "ipc_title": "Murder",
+   "bns": "101",
+   "bns_title": "Murder",
+   "change_en": "Formal changes, essence is the same: 'secondly' to 'fourthly' become clauses (a)–(d).",
+   "change_hi": "औपचारिक परिवर्तन, सार वही: 'दूसरे' से 'चौथे' तक अब खंड (क)–(घ)।",
+   "page": 11
+  },
+  {
+   "ipc": "302",
+   "ipc_title": "Punishment for murder",
+   "bns": "103(1)",
+   "bns_title": "Punishment for murder",
+   "change_en": "No change, except the IPC section is included as a sub-section. New 103(2): murder by a group of five or more on grounds of race, caste, community etc.",
+   "change_hi": "कोई परिवर्तन नहीं, केवल उप-धारा के रूप में शामिल। नई 103(2): जाति, समुदाय आदि के आधार पर पाँच या अधिक व्यक्तियों के समूह द्वारा हत्या।",
+   "page": 11
+  },
+  {
+   "ipc": "304",
+   "ipc_title": "Punishment for culpable homicide not amounting to murder",
+   "bns": "105",
+   "bns_title": "Punishment for culpable homicide not amounting to murder",
+   "change_en": "Minimum imprisonment of five years is added and fine is made mandatory.",
+   "change_hi": "न्यूनतम पाँच वर्ष का कारावास जोड़ा गया और जुर्माना अनिवार्य किया गया।",
+   "page": 12
+  },
+  {
+   "ipc": "304A",
+   "ipc_title": "Causing death by negligence",
+   "bns": "106(1)",
+   "bns_title": "Causing death by negligence",
+   "change_en": "Included as a sub-section. Imprisonment is increased; a provision for registered medical practitioners is added.",
+   "change_hi": "उप-धारा के रूप में शामिल। कारावास बढ़ाया गया; पंजीकृत चिकित्सक संबंधी प्रावधान जोड़ा गया।",
+   "page": 12
+  },
+  {
+   "ipc": "304B",
+   "ipc_title": "Dowry death",
+   "bns": "80",
+   "bns_title": "Dowry death",
+   "change_en": "No change.",
+   "change_hi": "कोई परिवर्तन नहीं।",
+   "page": 9
+  },
+  {
+   "ipc": "306",
+   "ipc_title": "Abetment of suicide",
+   "bns": "108",
+   "bns_title": "Abetment of suicide",
+   "change_en": "No change.",
+   "change_hi": "कोई परिवर्तन नहीं।",
+   "page": 12
+  },
+  {
+   "ipc": "307",
+   "ipc_title": "Attempt to murder",
+   "bns": "109",
+   "bns_title": "Attempt to murder",
+   "change_en": "Alternative punishment for attempt by a life-convict: death or imprisonment for the remainder of natural life (109(2)).",
+   "change_hi": "आजीवन कारावास भोग रहे दोषी द्वारा प्रयास पर वैकल्पिक दंड: मृत्युदंड या शेष प्राकृतिक जीवन तक कारावास (109(2))।",
+   "page": 12
+  },
+  {
+   "ipc": "308",
+   "ipc_title": "Attempt to commit culpable homicide",
+   "bns": "110",
+   "bns_title": "Attempt to commit culpable homicide",
+   "change_en": "No change.",
+   "change_hi": "कोई परिवर्तन नहीं।",
+   "page": 12
+  },
+  {
+   "ipc": "312",
+   "ipc_title": "Causing miscarriage",
+   "bns": "88",
+   "bns_title": "Causing miscarriage",
+   "change_en": "No change.",
+   "change_hi": "कोई परिवर्तन नहीं।",
+   "page": 10
+  },
+  {
+   "ipc": "323",
+   "ipc_title": "Punishment for voluntarily causing hurt",
+   "bns": "115(2)",
+   "bns_title": "Punishment for voluntarily causing hurt",
+   "change_en": "Included as a sub-section without heading. Fine is increased (up to ten thousand rupees).",
+   "change_hi": "बिना शीर्षक उप-धारा के रूप में शामिल। जुर्माना बढ़ाकर दस हज़ार रुपये तक।",
+   "page": 13
+  },
+  {
+   "ipc": "324",
+   "ipc_title": "Voluntarily causing hurt or grievous hurt by dangerous weapons or means",
+   "bns": "118(1)",
+   "bns_title": "Voluntarily causing hurt or grievous hurt by dangerous weapons or means",
+   "change_en": "Included as a sub-section. Fine may extend to twenty thousand rupees; 'grievous hurt' added to the heading.",
+   "change_hi": "उप-धारा के रूप में शामिल। जुर्माना बीस हज़ार रुपये तक; शीर्षक में 'घोर उपहति' जोड़ा गया।",
+   "page": 14
+  },
+  {
+   "ipc": "325",
+   "ipc_title": "Punishment for voluntarily causing grievous hurt",
+   "bns": "117(2)",
+   "bns_title": "Punishment for voluntarily causing grievous hurt",
+   "change_en": "Formal changes, essence is the same.",
+   "change_hi": "औपचारिक परिवर्तन, सार वही।",
+   "page": 13
+  },
+  {
+   "ipc": "326",
+   "ipc_title": "Voluntarily causing grievous hurt by dangerous weapons or means",
+   "bns": "118(2)",
+   "bns_title": "Voluntarily causing grievous hurt by dangerous weapons or means",
+   "change_en": "Included as a sub-section without heading. Mandatory minimum imprisonment of one year is added.",
+   "change_hi": "बिना शीर्षक उप-धारा के रूप में शामिल। न्यूनतम एक वर्ष का अनिवार्य कारावास जोड़ा गया।",
+   "page": 14
+  },
+  {
+   "ipc": "326A",
+   "ipc_title": "Voluntarily causing grievous hurt by use of acid etc.",
+   "bns": "124(1)",
+   "bns_title": "Voluntarily causing grievous hurt by use of acid etc.",
+   "change_en": "Included as a sub-section; 'causes a person to be in a permanent vegetative state' is added.",
+   "change_hi": "उप-धारा के रूप में शामिल; 'स्थायी अचेत अवस्था (वेजिटेटिव स्टेट)' जोड़ा गया।",
+   "page": 14
+  },
+  {
+   "ipc": "341",
+   "ipc_title": "Punishment for wrongful restraint",
+   "bns": "126(2)",
+   "bns_title": "Punishment for wrongful restraint",
+   "change_en": "Included as a sub-section without heading. Fine is increased from five hundred to five thousand rupees.",
+   "change_hi": "बिना शीर्षक उप-धारा के रूप में शामिल। जुर्माना पाँच सौ से बढ़ाकर पाँच हज़ार रुपये।",
+   "page": 15
+  },
+  {
+   "ipc": "342",
+   "ipc_title": "Punishment for wrongful confinement",
+   "bns": "127(2)",
+   "bns_title": "Punishment for wrongful confinement",
+   "change_en": "Included as a sub-section without heading. Fine is increased from one thousand to five thousand rupees.",
+   "change_hi": "बिना शीर्षक उप-धारा के रूप में शामिल। जुर्माना एक हज़ार से बढ़ाकर पाँच हज़ार रुपये।",
+   "page": 15
+  },
+  {
+   "ipc": "352",
+   "ipc_title": "Punishment for assault or criminal force otherwise than on grave provocation",
+   "bns": "131",
+   "bns_title": "Punishment for assault or criminal force otherwise than on grave provocation",
+   "change_en": "Fine is increased from five hundred to one thousand rupees.",
+   "change_hi": "जुर्माना पाँच सौ से बढ़ाकर एक हज़ार रुपये।",
+   "page": 16
+  },
+  {
+   "ipc": "354",
+   "ipc_title": "Assault or use of criminal force to woman with intent to outrage her modesty",
+   "bns": "74",
+   "bns_title": "Assault or use of criminal force to woman with intent to outrage her modesty",
+   "change_en": "No change.",
+   "change_hi": "कोई परिवर्तन नहीं।",
+   "page": 9
+  },
+  {
+   "ipc": "354A",
+   "ipc_title": "Sexual harassment",
+   "bns": "75",
+   "bns_title": "Sexual harassment",
+   "change_en": "No change.",
+   "change_hi": "कोई परिवर्तन नहीं।",
+   "page": 9
+  },
+  {
+   "ipc": "354D",
+   "ipc_title": "Stalking",
+   "bns": "78",
+   "bns_title": "Stalking",
+   "change_en": "No change.",
+   "change_hi": "कोई परिवर्तन नहीं।",
+   "page": 9
+  },
+  {
+   "ipc": "363",
+   "ipc_title": "Punishment for kidnapping",
+   "bns": "137(2)",
+   "bns_title": "Punishment for kidnapping",
+   "change_en": "IPC section is included as a sub-section in BNS without heading.",
+   "change_hi": "आईपीसी की धारा बीएनएस में बिना शीर्षक उप-धारा के रूप में शामिल।",
+   "page": 16
+  },
+  {
+   "ipc": "363A",
+   "ipc_title": "Kidnapping or maiming a child for purposes of begging",
+   "bns": "139",
+   "bns_title": "Kidnapping or maiming a child for purposes of begging",
+   "change_en": "'Minor' is replaced by 'child'; 'rigorous' is added; imprisonment extends up to life (remainder of natural life).",
+   "change_hi": "'अवयस्क' के स्थान पर 'बालक'; 'कठोर' जोड़ा गया; कारावास आजीवन (शेष प्राकृतिक जीवन) तक।",
+   "page": 16
+  },
+  {
+   "ipc": "364A",
+   "ipc_title": "Kidnapping for ransom, etc.",
+   "bns": "140(2)",
+   "bns_title": "Kidnapping for ransom, etc.",
+   "change_en": "Section is included as a sub-section in BNS without heading.",
+   "change_hi": "धारा बीएनएस में बिना शीर्षक उप-धारा के रूप में शामिल।",
+   "page": 16
+  },
+  {
+   "ipc": "365",
+   "ipc_title": "Kidnapping or abducting with intent secretly and wrongfully to confine person",
+   "bns": "140(3)",
+   "bns_title": "Kidnapping or abducting with intent secretly and wrongfully to confine person",
+   "change_en": "Section is included as a sub-section in BNS without heading.",
+   "change_hi": "धारा बीएनएस में बिना शीर्षक उप-धारा के रूप में शामिल।",
+   "page": 16
+  },
+  {
+   "ipc": "375",
+   "ipc_title": "Rape (definition)",
+   "bns": "63",
+   "bns_title": "Rape (definition)",
+   "change_en": "In Exception 2, the wife's age is raised from 15 to 18 years.",
+   "change_hi": "अपवाद 2 में पत्नी की आयु 15 वर्ष से बढ़ाकर 18 वर्ष।",
+   "page": 8
+  },
+  {
+   "ipc": "376",
+   "ipc_title": "Punishment for rape",
+   "bns": "64",
+   "bns_title": "Punishment for rape",
+   "change_en": "IPC 376(1) and (2) correspond to BNS 64. The word 'military' is replaced with 'army'.",
+   "change_hi": "आईपीसी 376(1) व (2) बीएनएस 64 के समकक्ष। 'सैन्य' के स्थान पर 'सेना' शब्द।",
+   "page": 8
+  },
+  {
+   "ipc": "376D",
+   "ipc_title": "Gang rape",
+   "bns": "70(1)",
+   "bns_title": "Gang rape",
+   "change_en": "No change, except the IPC section is included as a sub-section in BNS.",
+   "change_hi": "कोई परिवर्तन नहीं, केवल उप-धारा के रूप में शामिल।",
+   "page": 9
+  },
+  {
+   "ipc": "379",
+   "ipc_title": "Punishment for theft",
+   "bns": "303(2)",
+   "bns_title": "Punishment for theft",
+   "change_en": "Punishment for subsequent convictions is added.",
+   "change_hi": "पुनः दोषसिद्धि पर दंड का प्रावधान जोड़ा गया।",
+   "page": 30
+  },
+  {
+   "ipc": "380",
+   "ipc_title": "Theft in a dwelling house, or means of transportation or place of worship, etc.",
+   "bns": "305",
+   "bns_title": "Theft in a dwelling house, or means of transportation or place of worship, etc.",
+   "change_en": "Definition enlarged: 'means of transportation or place of worship' added; new sub-sections (b)–(e).",
+   "change_hi": "परिभाषा विस्तृत: 'परिवहन के साधन या पूजा स्थल' जोड़े गए; नए उप-खंड (ख)–(ङ)।",
+   "page": 30
+  },
+  {
+   "ipc": "384",
+   "ipc_title": "Punishment for extortion",
+   "bns": "308(2)",
+   "bns_title": "Punishment for extortion",
+   "change_en": "Included as a sub-section without heading. Upper limit of imprisonment increased from three to seven years.",
+   "change_hi": "बिना शीर्षक उप-धारा के रूप में शामिल। अधिकतम कारावास तीन से बढ़ाकर सात वर्ष।",
+   "page": 30
+  },
+  {
+   "ipc": "392",
+   "ipc_title": "Punishment for robbery",
+   "bns": "309(4)",
+   "bns_title": "Punishment for robbery",
+   "change_en": "IPC section is included as a sub-section in BNS without heading. No other change.",
+   "change_hi": "आईपीसी की धारा बीएनएस में बिना शीर्षक उप-धारा के रूप में शामिल। अन्य कोई परिवर्तन नहीं।",
+   "page": 31
+  },
+  {
+   "ipc": "395",
+   "ipc_title": "Punishment for dacoity",
+   "bns": "310(2)",
+   "bns_title": "Punishment for dacoity",
+   "change_en": "IPC section is included as a sub-section in BNS without heading. No other change.",
+   "change_hi": "आईपीसी की धारा बीएनएस में बिना शीर्षक उप-धारा के रूप में शामिल। अन्य कोई परिवर्तन नहीं।",
+   "page": 31
+  },
+  {
+   "ipc": "403",
+   "ipc_title": "Dishonest misappropriation of property",
+   "bns": "314",
+   "bns_title": "Dishonest misappropriation of property",
+   "change_en": "Minimum mandatory imprisonment of six months, with fine, is added.",
+   "change_hi": "न्यूनतम छह माह का अनिवार्य कारावास व जुर्माना जोड़ा गया।",
+   "page": 31
+  },
+  {
+   "ipc": "406",
+   "ipc_title": "Punishment for criminal breach of trust",
+   "bns": "316(2)",
+   "bns_title": "Punishment for criminal breach of trust",
+   "change_en": "Included as a sub-section without heading. Upper limit of imprisonment increased from three to five years.",
+   "change_hi": "बिना शीर्षक उप-धारा के रूप में शामिल। अधिकतम कारावास तीन से बढ़ाकर पाँच वर्ष।",
+   "page": 31
+  },
+  {
+   "ipc": "409",
+   "ipc_title": "Criminal breach of trust by public servant, or by banker, merchant or agent",
+   "bns": "316(5)",
+   "bns_title": "Criminal breach of trust by public servant, or by banker, merchant or agent",
+   "change_en": "Section is included as a sub-section in BNS without heading.",
+   "change_hi": "धारा बीएनएस में बिना शीर्षक उप-धारा के रूप में शामिल।",
+   "page": 32
+  },
+  {
+   "ipc": "411",
+   "ipc_title": "Dishonestly receiving stolen property",
+   "bns": "317(2)",
+   "bns_title": "Dishonestly receiving stolen property",
+   "change_en": "IPC section is included as a sub-section in BNS without heading.",
+   "change_hi": "आईपीसी की धारा बीएनएस में बिना शीर्षक उप-धारा के रूप में शामिल।",
+   "page": 32
+  },
+  {
+   "ipc": "415",
+   "ipc_title": "Cheating (definition)",
+   "bns": "318(1)",
+   "bns_title": "Cheating (definition)",
+   "change_en": "The IPC section defining cheating is presented in BNS as a sub-section.",
+   "change_hi": "छल की परिभाषा वाली धारा बीएनएस में उप-धारा के रूप में।",
+   "page": 32
+  },
+  {
+   "ipc": "417",
+   "ipc_title": "Punishment for cheating",
+   "bns": "318(2)",
+   "bns_title": "Punishment for cheating",
+   "change_en": "Included as a sub-section without heading. Upper limit of imprisonment increased from one to three years.",
+   "change_hi": "बिना शीर्षक उप-धारा के रूप में शामिल। अधिकतम कारावास एक से बढ़ाकर तीन वर्ष।",
+   "page": 32
+  },
+  {
+   "ipc": "418",
+   "ipc_title": "Cheating with knowledge that wrongful loss may ensue to person whose interest offender is bound to protect",
+   "bns": "318(3)",
+   "bns_title": "Cheating with knowledge that wrongful loss may ensue to person whose interest offender is bound to protect",
+   "change_en": "Included as a sub-section without heading. Upper limit of imprisonment increased from three to five years.",
+   "change_hi": "बिना शीर्षक उप-धारा के रूप में शामिल। अधिकतम कारावास तीन से बढ़ाकर पाँच वर्ष।",
+   "page": 32
+  },
+  {
+   "ipc": "420",
+   "ipc_title": "Cheating and dishonestly inducing delivery of property",
+   "bns": "318(4)",
+   "bns_title": "Cheating and dishonestly inducing delivery of property",
+   "change_en": "IPC section is included as a sub-section in BNS without heading.",
+   "change_hi": "आईपीसी की धारा बीएनएस में बिना शीर्षक उप-धारा के रूप में शामिल।",
+   "page": 32
+  },
+  {
+   "ipc": "425",
+   "ipc_title": "Mischief (definition)",
+   "bns": "324(1)",
+   "bns_title": "Mischief (definition)",
+   "change_en": "No change.",
+   "change_hi": "कोई परिवर्तन नहीं।",
+   "page": 32
+  },
+  {
+   "ipc": "426",
+   "ipc_title": "Punishment for mischief",
+   "bns": "324(2)",
+   "bns_title": "Punishment for mischief",
+   "change_en": "Upper limit of imprisonment increased from three months to six months.",
+   "change_hi": "अधिकतम कारावास तीन माह से बढ़ाकर छह माह।",
+   "page": 33
+  },
+  {
+   "ipc": "427",
+   "ipc_title": "Mischief causing damage to the amount of twenty thousand rupees and more but less than one lakh rupees",
+   "bns": "324(4)",
+   "bns_title": "Mischief causing damage to the amount of twenty thousand rupees and more but less than one lakh rupees",
+   "change_en": "Mapped to sub-section 324(4) (damage of ₹20,000 to under ₹1 lakh). Damage of ₹1 lakh or more is a new sub-section, 324(5).",
+   "change_hi": "उप-धारा 324(4) के समकक्ष (₹20,000 से ₹1 लाख से कम की क्षति)। ₹1 लाख या अधिक की क्षति हेतु नई उप-धारा 324(5)।",
+   "page": 33
+  },
+  {
+   "ipc": "447",
+   "ipc_title": "Punishment for criminal trespass",
+   "bns": "329(3)",
+   "bns_title": "Punishment for criminal trespass",
+   "change_en": "Included as a sub-section without heading. Fine increased from five hundred to five thousand rupees.",
+   "change_hi": "बिना शीर्षक उप-धारा के रूप में शामिल। जुर्माना पाँच सौ से बढ़ाकर पाँच हज़ार रुपये।",
+   "page": 34
+  },
+  {
+   "ipc": "448",
+   "ipc_title": "Punishment for house-trespass",
+   "bns": "329(4)",
+   "bns_title": "Punishment for house-trespass",
+   "change_en": "Included as a sub-section without heading. Upper limit of fine increased from one thousand to five thousand rupees.",
+   "change_hi": "बिना शीर्षक उप-धारा के रूप में शामिल। अधिकतम जुर्माना एक हज़ार से बढ़ाकर पाँच हज़ार रुपये।",
+   "page": 34
+  },
+  {
+   "ipc": "463",
+   "ipc_title": "Forgery (definition)",
+   "bns": "336(1)",
+   "bns_title": "Forgery (definition)",
+   "change_en": "Section is included as a sub-section in BNS. No other change.",
+   "change_hi": "धारा बीएनएस में उप-धारा के रूप में शामिल। अन्य कोई परिवर्तन नहीं।",
+   "page": 35
+  },
+  {
+   "ipc": "465",
+   "ipc_title": "Punishment for forgery",
+   "bns": "336(2)",
+   "bns_title": "Punishment for forgery",
+   "change_en": "Section is included as a sub-section in BNS without heading. No other change.",
+   "change_hi": "धारा बीएनएस में बिना शीर्षक उप-धारा के रूप में शामिल। अन्य कोई परिवर्तन नहीं।",
+   "page": 35
+  },
+  {
+   "ipc": "467",
+   "ipc_title": "Forgery of valuable security, will, etc.",
+   "bns": "338",
+   "bns_title": "Forgery of valuable security, will, etc.",
+   "change_en": "No change.",
+   "change_hi": "कोई परिवर्तन नहीं।",
+   "page": 35
+  },
+  {
+   "ipc": "468",
+   "ipc_title": "Forgery for purpose of cheating",
+   "bns": "336(3)",
+   "bns_title": "Forgery for purpose of cheating",
+   "change_en": "Section is included as a sub-section in BNS without heading. No other change.",
+   "change_hi": "धारा बीएनएस में बिना शीर्षक उप-धारा के रूप में शामिल। अन्य कोई परिवर्तन नहीं।",
+   "page": 35
+  },
+  {
+   "ipc": "471",
+   "ipc_title": "Using as genuine a forged document or electronic record",
+   "bns": "340(2)",
+   "bns_title": "Using as genuine a forged document or electronic record",
+   "change_en": "IPC section is included as a sub-section in BNS without heading.",
+   "change_hi": "आईपीसी की धारा बीएनएस में बिना शीर्षक उप-धारा के रूप में शामिल।",
+   "page": 35
+  },
+  {
+   "ipc": "494",
+   "ipc_title": "Marrying again during lifetime of husband or wife",
+   "bns": "82(1)",
+   "bns_title": "Marrying again during lifetime of husband or wife",
+   "change_en": "IPC section is included as a sub-section.",
+   "change_hi": "आईपीसी की धारा उप-धारा के रूप में शामिल।",
+   "page": 10
+  },
+  {
+   "ipc": "498A",
+   "ipc_title": "Husband or relative of husband of a woman subjecting her to cruelty",
+   "bns": "85",
+   "bns_title": "Husband or relative of husband of a woman subjecting her to cruelty",
+   "change_en": "No change. The explanation (cruelty defined) is now a separate section, BNS 86.",
+   "change_hi": "कोई परिवर्तन नहीं। स्पष्टीकरण (क्रूरता की परिभाषा) अब अलग धारा, बीएनएस 86।",
+   "page": 10
+  },
+  {
+   "ipc": "499",
+   "ipc_title": "Defamation",
+   "bns": "356(1)",
+   "bns_title": "Defamation",
+   "change_en": "IPC section is included as a sub-section.",
+   "change_hi": "आईपीसी की धारा उप-धारा के रूप में शामिल।",
+   "page": 37
+  },
+  {
+   "ipc": "500",
+   "ipc_title": "Punishment for defamation",
+   "bns": "356(2)",
+   "bns_title": "Punishment for defamation",
+   "change_en": "Included as a sub-section without heading. 'Or with community service' is added as an alternative punishment.",
+   "change_hi": "बिना शीर्षक उप-धारा के रूप में शामिल। वैकल्पिक दंड के रूप में 'सामुदायिक सेवा' जोड़ी गई।",
+   "page": 37
+  },
+  {
+   "ipc": "503",
+   "ipc_title": "Criminal intimidation",
+   "bns": "351(1)",
+   "bns_title": "Criminal intimidation",
+   "change_en": "Included as a sub-section in BNS. 'By any means' is added.",
+   "change_hi": "उप-धारा के रूप में शामिल। 'किसी भी माध्यम से' जोड़ा गया।",
+   "page": 37
+  },
+  {
+   "ipc": "504",
+   "ipc_title": "Intentional insult with intent to provoke breach of the peace",
+   "bns": "352",
+   "bns_title": "Intentional insult with intent to provoke breach of the peace",
+   "change_en": "Words 'in any manner' are added.",
+   "change_hi": "'किसी भी रीति से' शब्द जोड़े गए।",
+   "page": 37
+  },
+  {
+   "ipc": "506",
+   "ipc_title": "Punishment for criminal intimidation",
+   "bns": "351(2)/(3)",
+   "bns_title": "Punishment for criminal intimidation",
+   "change_en": "IPC section is included as sub-sections 351(2) and (3) in BNS without heading.",
+   "change_hi": "आईपीसी की धारा बीएनएस में बिना शीर्षक उप-धारा 351(2) व (3) के रूप में शामिल।",
+   "page": 37
+  },
+  {
+   "ipc": "509",
+   "ipc_title": "Word, gesture or act intended to insult the modesty of a woman",
+   "bns": "79",
+   "bns_title": "Word, gesture or act intended to insult the modesty of a woman",
+   "change_en": "No change.",
+   "change_hi": "कोई परिवर्तन नहीं।",
+   "page": 9
+  },
+  {
+   "ipc": "511",
+   "ipc_title": "Punishment for attempting to commit offences punishable with imprisonment for life or other imprisonment",
+   "bns": "62",
+   "bns_title": "Punishment for attempting to commit offences punishable with imprisonment for life or other imprisonment",
+   "change_en": "No change.",
+   "change_hi": "कोई परिवर्तन नहीं।",
+   "page": 8
+  }
+ ]
+}

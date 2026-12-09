@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}IPC → BNS{% endblock %}
+{% block content %}
+<a class="link" href="/">← {{ t("Dashboard", "डैशबोर्ड") }}</a>
+<h1>{{ t("IPC → BNS section", "आईपीसी → बीएनएस धारा") }}</h1>
+<form method="get" action="/bns" class="stack">
+  <label class="label" for="q">{{ t("IPC section", "आईपीसी धारा") }}</label>
+  <input id="q" name="q" value="{{ q }}" placeholder="420, 498-A, धारा 379" inputmode="text" autofocus>
+  <button type="submit" class="primary">{{ t("Find BNS section", "बीएनएस धारा खोजें") }}</button>
+</form>
+
+{% if q %}
+  {% if result %}
+  <section class="card result">
+    <p class="map"><span>IPC {{ result.ipc }}</span> → <strong>BNS {{ result.bns }}</strong></p>
+    <p><strong>{{ result.bns_title }}</strong></p>
+    <p class="meta">{{ t(result.change_en, result.change_hi) }}</p>
+  </section>
+  {% else %}
+  <p class="alert" role="status">IPC {{ q }}: {{ t("not in table", "तालिका में नहीं (not in table)") }}.
+    {{ t("Check the official correspondence table.", "आधिकारिक तालिका देखें।") }}</p>
+  {% endif %}
+{% endif %}
+
+<p class="hint source">Source: official correspondence table — verify before relying.<br><small>{{ source }}</small></p>
+{% endblock %}
