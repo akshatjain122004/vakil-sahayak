@@ -1,3 +1,5 @@
+import os
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlmodel import Session, SQLModel, create_engine
@@ -26,12 +28,24 @@ def settings() -> Settings:
 
 @pytest.fixture
 def engine():
-    import app.models  # noqa: F401  (register tables, once they exist)
+    """In-memory SQLite, or a real Postgres when TEST_DATABASE_URL is set (its tables are dropped after
+    each test, so never point it at a database with data you want to keep)."""
+    import app.models  # noqa: F401  (register tables)
+    url = os.environ.get("TEST_DATABASE_URL")
+    if url:
+        from app.db import make_engine
+        eng = make_engine(url)
+        SQLModel.metadata.drop_all(eng)
+        SQLModel.metadata.create_all(eng)
+        yield eng
+        SQLModel.metadata.drop_all(eng)
+        eng.dispose()
+        return
     eng = create_engine(
         "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
     )
     SQLModel.metadata.create_all(eng)
-    return eng
+    yield eng
 
 
 @pytest.fixture

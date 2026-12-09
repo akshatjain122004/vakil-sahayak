@@ -1,0 +1,31 @@
+# Render Blueprint: one free Docker web service. Secrets are entered in the dashboard (sync: false).
+services:
+  - type: web
+    name: vakil-sahayak
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: feat/mvp
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: OPENAI_MODEL
+        sync: false
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: TELEGRAM_BOT_TOKEN
+        sync: false
+      - key: TELEGRAM_BOT_USERNAME
+        sync: false
+      - key: TELEGRAM_WEBHOOK_SECRET
+        sync: false
+      - key: JOBS_SECRET
+        sync: false
+      - key: SECRET_KEY
+        sync: false
+      - key: PUBLIC_BASE_URL
+        sync: false

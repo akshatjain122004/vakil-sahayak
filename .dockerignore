@@ -1,0 +1,11 @@
+.env
+.env.*
+!.env.example
+.venv
+.git
+.superpowers
+.pytest_cache
+**/__pycache__
+*.db
+tests
+docs
