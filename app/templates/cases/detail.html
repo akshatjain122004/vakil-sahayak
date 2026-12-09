@@ -5,6 +5,8 @@
 <h1>{{ case.title }}</h1>
 <p class="sub">{{ case.case_type }} · {{ case.stage }}{% if case.court %} · {{ case.court }}{% endif %}</p>
 {% include "_flash.html" %}
+{% set sent_en, sent_hi = "Next-date update sent to the client on Telegram.", "अगली तारीख की सूचना मुवक्किल को टेलीग्राम पर भेज दी गई।" %}
+{% include "_delivery.html" %}
 
 <dl class="facts">
   <dt>{{ t("Next date", "अगली तारीख") }}</dt>
@@ -26,6 +28,12 @@
   <p><strong>{{ client.name }}</strong><br>
     {{ client.phone or t("No phone yet", "फ़ोन नंबर नहीं") }} · {{ "WhatsApp" if client.preferred_channel == "whatsapp" else "Telegram" }}</p>
   <a class="link" href="/clients/{{ client.id }}">{{ t("Edit phone / channel", "फ़ोन / माध्यम बदलें") }}</a>
+  {% if client.telegram_chat_id %}
+  <p class="sub">✅ {{ t("Client linked on Telegram", "मुवक्किल टेलीग्राम से जुड़े हैं") }}</p>
+  {% elif client_tg_link %}
+  <p class="sub">{{ t("Share this link with the client to get updates on Telegram:", "टेलीग्राम पर अपडेट हेतु यह लिंक मुवक्किल को भेजें:") }}<br>
+    <a class="tg-link" href="{{ client_tg_link }}" target="_blank" rel="noopener">{{ client_tg_link }}</a></p>
+  {% endif %}
 </section>
 
 {% if case.cnr %}

@@ -63,7 +63,14 @@
 
 <section class="tools">
   <a class="secondary" href="/bns">{{ t("IPC → BNS section lookup", "आईपीसी → बीएनएस धारा खोजें") }}</a>
-  <button type="button" class="secondary" disabled title="Telegram arrives in a later step">{{ t("Send briefing now (Telegram — coming soon)", "ब्रीफ़िंग अभी भेजें (टेलीग्राम — जल्द)") }}</button>
+  <form method="post" action="/briefing/send">
+    <button type="submit" class="secondary">{{ t("Send briefing now", "ब्रीफ़िंग अभी भेजें") }}</button>
+  </form>
+  {% if advocate.telegram_chat_id %}
+  <p class="sub">✅ {{ t("Briefing linked to Telegram", "ब्रीफ़िंग टेलीग्राम से जुड़ी है") }}</p>
+  {% elif tg_link %}
+  <a class="secondary" href="{{ tg_link }}" target="_blank" rel="noopener">{{ t("Get your briefing on Telegram", "टेलीग्राम पर ब्रीफ़िंग पाएँ") }}</a>
+  {% endif %}
   <form method="post" action="/reset">
     <button type="submit" class="link danger">{{ t("Reset demo data", "डेमो डेटा रीसेट करें") }}</button>
   </form>

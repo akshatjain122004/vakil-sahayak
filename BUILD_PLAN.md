@@ -23,8 +23,8 @@ This file tracks status. **Update it at the end of every task** (see "How to upd
 | 6 | Telegram voice & launch | 18–19 | ⬜ Not started |
 | 7 | Final review & release | — | ⬜ Not started |
 
-**Next task:** Task 14: Telegram bot, linking, client updates.
-**Test suite:** 179 passing (`uv run pytest -q`), as of Task 13.
+**Next task:** Task 15: cron job endpoints.
+**Test suite:** 212 passing (`uv run pytest -q`), as of Task 14.
 
 Legend: ✅ complete · 🟡 in progress · ⬜ not started · ⛔ blocked
 
@@ -104,7 +104,7 @@ A task is complete only when **all** of these are true:
 | # | Task | Completion requirements | Status |
 |---|---|---|---|
 | 13 | Messages & Notifier | `normalize_in_phone`: "+91 98290 12345" / "09829012345" / "9829012345" → `919829012345`, invalid → None. Exact Hindi client-update text with Hindi month names. Briefing grouped by court. Telegram failure falls back to a WhatsApp link. | ✅ 2026-12-09 |
-| 14 | Telegram bot, linking, client updates | Webhook verifies the secret header (403 otherwise) and runs the handler in the background. `/start adv_…`, `/start cli_…`, bad token → "expired". `/today`. "Send briefing now". Deep links on home and the client card. `scripts/poll_telegram.py` for local dev. **Manual:** a real bot links and replies. | ⬜ |
+| 14 | Telegram bot, linking, client updates | Webhook verifies the secret header (403 otherwise) and runs the handler in the background. `/start adv_…`, `/start cli_…`, bad token → "expired". `/today`. "Send briefing now". Deep links on home and the client card. `scripts/poll_telegram.py` for local dev. **Manual:** a real bot links and replies. | ✅ 2026-12-09 (real @vakil_sahayak_bot via poller: advocate link, /today, Send briefing now, client link, hearing → Telegram update, all checked by the owner) |
 | 15 | Cron job endpoints | `POST /jobs/briefing` and `/jobs/cleanup` need `X-Jobs-Secret` (403 otherwise). Briefing is idempotent through the unique `BriefingLog`; a failed send can be retried. Cleanup deletes workspaces idle for 7+ days and old usage rows. | ⬜ |
 
 ## Phase 5 — Hardening & deployment ⬜
@@ -179,6 +179,13 @@ Each entry: what was decided, why, and the cost if wrong.
 | 13 | `normalize_in_phone` also requires 6–9 after a 91 prefix | "91" + a non-mobile number is not a valid Indian mobile | None |
 | 13 | Phone is normalized when a link is built, not on client edit; `record_hearing` still returns `(Hearing, None)` | Wiring client updates into hearings is Task 14 | Phones stay stored as typed |
 | 13 | `get_notifier` gives a Notifier with no Telegram channel when `TELEGRAM_BOT_TOKEN` is empty | Local and test runs without a bot fall back to WhatsApp links | None |
+| 14 | After a hearing the page redirects with `?sent=telegram\|link\|fallback`; the WhatsApp link is rebuilt from stored data on GET | No resubmit on reload, and the query string can never carry a URL | None |
+| 14 | `refresh_case` returns `(Hearing, Delivery \| None) \| None`; the mock eCourts refresh also sends the client update | One path for every new next date | None |
+| 14 | Linking a chat to a workspace unlinks it from any other workspace | `/today` must know which workspace a chat means | Linking a second workspace moves the briefing |
+| 14 | Link tokens are not rotated after use; "expired" means the token is unknown (workspace reset or cleaned up) | The deep link on the home page stays valid | A forwarded link can re-link a chat |
+| 14 | Webhook answers 403 when `TELEGRAM_WEBHOOK_SECRET` is empty; compare is constant-time | Never run an unauthenticated webhook | None |
+| 14 | `BotDeps` fields for STT/LLM are optional (used from Task 18); updates without text are ignored for now | Task 18 adds voice | None |
+| 14 | `TelegramChannel.call(method, timeout, ...)` is public; the poller silences httpx INFO logs | The poller needs `getUpdates`/`deleteWebhook`; httpx logs URLs, which carry the token | None |
 | 10+ | Devanagari facts with different digits from the original are dropped. Identifiers (cheque no., FIR no., sections, phone) are never converted | An LLM must not change house numbers or identifiers | None |
 | 10+ | The writer gets display-formatted facts (DD.MM.YYYY, ₹2,50,000) and a per-doc-type voice (notices: "you" / "my client", never complainant/accused) | The narrative used ISO dates and complaint terms inside a notice | None |
 | 11 | New `get_today` dependency (`app/deps.py`), used by workspace seeding and all pages | Tests pin the date, so fixed dates like 2026-12-14 never go stale | None |

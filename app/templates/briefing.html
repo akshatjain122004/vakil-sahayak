@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{{ t("Briefing", "ब्रीफ़िंग") }}{% endblock %}
+{% block content %}
+<a class="link" href="/">← {{ t("Dashboard", "डैशबोर्ड") }}</a>
+<h1>{{ t("Today's briefing", "आज की ब्रीफ़िंग") }}</h1>
+{% set sent_en, sent_hi = "Briefing sent to your Telegram.", "ब्रीफ़िंग आपके टेलीग्राम पर भेज दी गई।" %}
+{% include "_delivery.html" %}
+<pre class="briefing">{{ text }}</pre>
+{% endblock %}

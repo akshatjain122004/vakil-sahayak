@@ -6,8 +6,11 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from sqlmodel import Session, select
 
 from app.cases.source import CaseSource
+from app.config import Settings, get_settings
 from app.db import get_session
-from app.deps import get_case_source, get_today
+from app.deps import get_case_source, get_notifier, get_today
+from app.messaging.notifier import Notifier
+from app.services.briefing import build_briefing, send_briefing
 from app.models import Advocate, Case, Deadline
 from app.templating import page
 from app.workspace import get_workspace, reset_workspace
@@ -23,7 +26,7 @@ def safe_next(next_url: str) -> str:
 
 @router.get("/", response_class=HTMLResponse)
 def home(request: Request, advocate: Advocate = Depends(get_workspace), session: Session = Depends(get_session),
-         today: date = Depends(get_today)):
+         today: date = Depends(get_today), settings: Settings = Depends(get_settings)):
     cases = session.exec(select(Case).where(Case.advocate_id == advocate.id)).all()
     todays = sorted((c for c in cases if c.next_date == today), key=lambda c: (c.court or "", c.title))
     by_court = [(court, list(group)) for court, group in groupby(todays, key=lambda c: c.court or "—")]
@@ -36,7 +39,22 @@ def home(request: Request, advocate: Advocate = Depends(get_workspace), session:
                                Deadline.due <= today + timedelta(days=DEADLINE_DAYS)).order_by(Deadline.due)
     ).all()
     return page(request, "home.html", advocate, today=today, by_court=by_court, n_today=len(todays),
-                past_due=past_due, upcoming=upcoming, pre_lit=pre_lit, deadlines=deadlines, titles=titles)
+                past_due=past_due, upcoming=upcoming, pre_lit=pre_lit, deadlines=deadlines, titles=titles,
+                tg_link=telegram_deep_link(settings, f"adv_{advocate.telegram_link_token}"))
+
+
+def telegram_deep_link(settings: Settings, payload: str) -> str | None:
+    username = settings.telegram_bot_username.lstrip("@")
+    return f"https://t.me/{username}?start={payload}" if username else None
+
+
+@router.post("/briefing/send", response_class=HTMLResponse)
+def briefing_send(request: Request, advocate: Advocate = Depends(get_workspace),
+                  session: Session = Depends(get_session), notifier: Notifier = Depends(get_notifier),
+                  today: date = Depends(get_today)):
+    text = build_briefing(session, advocate, today)
+    delivery = send_briefing(session, advocate, notifier, today)
+    return page(request, "briefing.html", advocate, text=text, delivery=delivery)
 
 
 @router.post("/settings/language")

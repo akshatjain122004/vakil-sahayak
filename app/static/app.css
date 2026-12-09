@@ -93,3 +93,7 @@ section.card { margin: 1rem 0; }
 .map { font-size: 1.4rem; margin: 0 0 .4rem; }
 .map strong { color: var(--accent); }
 .source small { display: block; margin-top: 4px; font-size: .75rem; word-break: break-word; }
+pre.briefing { white-space: pre-wrap; word-wrap: break-word; font-family: inherit; background: #fff;
+  border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; }
+.card.delivery a.primary { display: inline-block; color: #fff; }
+.tg-link { word-break: break-all; font-size: .85rem; }

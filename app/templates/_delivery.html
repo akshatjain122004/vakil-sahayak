@@ -1,0 +1,11 @@
+{# Shows a Notifier Delivery: sent on Telegram, or a WhatsApp button (with a note if Telegram failed). #}
+{% if delivery %}
+<section class="card delivery" role="status">
+  {% if delivery.status == "sent" %}
+  <p>✅ {{ t(sent_en, sent_hi) }}</p>
+  {% else %}
+  {% if delivery.error %}<p class="alert">{{ t("Telegram could not deliver the message. Send it on WhatsApp instead.", "टेलीग्राम पर संदेश नहीं पहुँचा। इसे व्हाट्सऐप पर भेजें।") }}</p>{% endif %}
+  <a class="primary" href="{{ delivery.url }}" target="_blank" rel="noopener">{{ t("Send on WhatsApp", "व्हाट्सऐप पर भेजें") }}</a>
+  {% endif %}
+</section>
+{% endif %}

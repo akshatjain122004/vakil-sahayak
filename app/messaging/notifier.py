@@ -40,9 +40,10 @@ class TelegramChannel:
         self._base = f"{TELEGRAM_API}/bot{token}"
         self._http = http
 
-    def _call(self, method: str, **kwargs) -> dict:
+    def call(self, method: str, timeout: float = 20, **kwargs) -> dict:
+        """Any Bot API method. Raises TelegramError (never carrying the token) on failure."""
         try:
-            resp = self._http.post(f"{self._base}/{method}", timeout=20, **kwargs)
+            resp = self._http.post(f"{self._base}/{method}", timeout=timeout, **kwargs)
         except httpx.HTTPError as e:
             raise TelegramError(f"{method}: network error ({type(e).__name__})") from None
         try:
@@ -55,10 +56,10 @@ class TelegramChannel:
         return body
 
     def send(self, chat_id: int, text: str) -> None:
-        self._call("sendMessage", json={"chat_id": chat_id, "text": text})
+        self.call("sendMessage", json={"chat_id": chat_id, "text": text})
 
     def send_document(self, chat_id: int, filename: str, data: bytes, caption: str) -> None:
-        self._call("sendDocument", data={"chat_id": str(chat_id), "caption": caption},
+        self.call("sendDocument", data={"chat_id": str(chat_id), "caption": caption},
                    files={"document": (filename, data)})
 
 

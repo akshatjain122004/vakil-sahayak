@@ -27,6 +27,7 @@ def test_refresh_case_only_when_past_due(session):
     current = next(c for c in cases if c.next_date == TODAY)
     src = MockCaseSource(rng_seed=3)
     assert refresh_case(session, adv, current, src, TODAY) is None
-    h = refresh_case(session, adv, due, src, TODAY)
+    h, delivery = refresh_case(session, adv, due, src, TODAY)
+    assert delivery is None
     assert h is not None and h.date < TODAY and due.next_date > TODAY
     assert len(session.exec(select(Hearing)).all()) == 1
