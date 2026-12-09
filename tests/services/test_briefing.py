@@ -27,6 +27,7 @@ def test_build_briefing_today_cases_and_week_deadlines(session):
                          due=TODAY + timedelta(days=7)))
     session.add(Deadline(advocate_id=adv.id, case_id=case.id, key="b", label_en="Late", label_hi="देर",
                          due=TODAY + timedelta(days=8)))
+    adv.language = "hi"
     session.commit()
     text = build_briefing(session, adv, TODAY)
     assert "आपके 4 केस हैं" in text and "जल्द" in text and "देर" not in text
@@ -40,7 +41,7 @@ def test_build_briefing_scoped_to_workspace(session):
     other_titles = {c.title for c in session.exec(select(Case).where(Case.advocate_id == other.id))}
     mine = {c.title for c in session.exec(select(Case).where(Case.advocate_id == adv.id))}
     text = build_briefing(session, adv, TODAY)
-    assert "आपके 4 केस हैं" in text
+    assert "you have 4 cases" in text
     assert not any(t in text for t in other_titles - mine)
 
 
@@ -55,7 +56,7 @@ def test_send_briefing_linked_sends_telegram(session):
     adv.telegram_chat_id = 42
     tg = FakeTelegram()
     d = send_briefing(session, adv, Notifier(tg), TODAY)
-    assert d.status == "sent" and tg.sent[0][0] == 42 and "आपके 4 केस हैं" in tg.sent[0][1]
+    assert d.status == "sent" and tg.sent[0][0] == 42 and "you have 4 cases" in tg.sent[0][1]
 
 
 def _case_and_client(session, adv):

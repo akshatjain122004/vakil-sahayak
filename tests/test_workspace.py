@@ -73,3 +73,9 @@ def test_magic_link_sets_cookie(client, session):
     assert r.status_code == 303 and r.headers["location"] == "/"
     assert COOKIE_NAME in r.cookies
     assert client.get(f"/w/unknown-token", follow_redirects=False).status_code == 404
+
+
+def test_new_workspace_defaults_to_english(client):
+    r = client.get("/")
+    assert '<html lang="en">' in r.text
+    assert "New draft — speak the facts" in r.text

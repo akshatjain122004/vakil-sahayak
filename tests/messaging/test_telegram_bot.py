@@ -41,7 +41,7 @@ def test_start_adv_links_and_today_sends_briefing(session, adv, deps, tg):
     assert adv.telegram_chat_id == CHAT
     assert tg.sent[-1][0] == CHAT and "ब्रीफ़िंग" in tg.sent[-1][1]
     handle_update(_msg("/today"), session, deps)
-    assert tg.sent[-1][0] == CHAT and "आपके 4 केस हैं" in tg.sent[-1][1]
+    assert tg.sent[-1][0] == CHAT and "you have 4 cases" in tg.sent[-1][1]
 
 
 def test_linking_a_chat_moves_it_off_any_other_workspace(session, adv, deps, tg):
@@ -79,7 +79,10 @@ def test_other_text_gets_help(session, adv, deps, tg):
     assert "/today" in tg.sent[-1][1]
 
 
-def test_command_with_bot_suffix(session, adv, deps, tg):
+def test_command_with_bot_suffix_and_hindi_briefing(session, adv, deps, tg):
+    adv.language = "hi"
+    session.add(adv)
+    session.commit()
     handle_update(_msg(f"/start adv_{adv.telegram_link_token}"), session, deps)
     handle_update(_msg("/today@test_bot"), session, deps)
     assert "आपके 4 केस हैं" in tg.sent[-1][1]

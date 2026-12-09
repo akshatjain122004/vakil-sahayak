@@ -153,7 +153,7 @@ def test_transcribe_over_quota_shows_limit_and_skips_stt(client, session, fakes,
     client.app.dependency_overrides[get_transcriber] = lambda: counting
     client.post("/drafts/transcribe", files=_audio())
     r = client.post("/drafts/transcribe", files=_audio(), data={"typed": "kept"})
-    assert r.status_code == 200 and LIMIT_HI in r.text and "kept" in r.text
+    assert r.status_code == 200 and LIMIT_EN in r.text and "kept" in r.text
     assert counting.calls == 1
 
 
@@ -161,7 +161,7 @@ def test_extract_over_quota_shows_limit(client, fakes, settings):
     settings.ws_daily_llm = 0
     r = client.post("/drafts", data={"doc_type": "s138_notice", "language": "hi", "transcript": "facts",
                                      "case_id": ""}, follow_redirects=False)
-    assert r.status_code == 429 and LIMIT_HI in r.text and "facts" in r.text
+    assert r.status_code == 429 and LIMIT_EN in r.text and "facts" in r.text
 
 
 def _form(**over):
@@ -177,32 +177,32 @@ def test_confirm_over_quota_shows_limit_and_only_counts_llm_calls(client, sessio
     draft_id = int(r.headers["location"].split("/")[2])
     # An incomplete form makes no LLM call, so it must not use quota.
     r = client.post(f"/drafts/{draft_id}/confirm", data=_form(drawer_name=""), follow_redirects=False)
-    assert r.status_code == 200 and LIMIT_HI not in r.text
+    assert r.status_code == 200 and LIMIT_EN not in r.text
     assert client.post(f"/drafts/{draft_id}/confirm", data=_form(), follow_redirects=False).status_code == 303
     r = client.post(f"/drafts/{draft_id}/confirm", data=_form(), follow_redirects=False)
-    assert r.status_code == 429 and LIMIT_HI in r.text
+    assert r.status_code == 429 and LIMIT_EN in r.text
 
 
 def test_mapper_cases_and_briefing_work_after_global_cap(client, session, fakes, settings):
     settings.global_daily_cap = 0
     r = client.post("/drafts", data={"doc_type": "s138_notice", "language": "hi", "transcript": "facts",
                                      "case_id": ""}, follow_redirects=False)
-    assert r.status_code == 429 and LIMIT_HI in r.text
+    assert r.status_code == 429 and LIMIT_EN in r.text
     assert client.get("/bns", params={"q": "420"}).status_code == 200
     assert "318(4)" in client.get("/bns", params={"q": "420"}).text
     assert client.get("/").status_code == 200
     assert client.post("/briefing/send").status_code == 200
 
 
-def test_english_ui_limit_message(client, session, fakes, settings):
+def test_hindi_ui_limit_message(client, session, fakes, settings):
     settings.ws_daily_llm = 0
     adv = session.exec(select(Advocate)).one()
-    adv.language = "en"
+    adv.language = "hi"
     session.add(adv)
     session.commit()
-    r = client.post("/drafts", data={"doc_type": "s138_notice", "language": "en", "transcript": "facts",
+    r = client.post("/drafts", data={"doc_type": "s138_notice", "language": "hi", "transcript": "facts",
                                      "case_id": ""}, follow_redirects=False)
-    assert LIMIT_EN in r.text
+    assert LIMIT_HI in r.text
 
 
 def test_privacy_notice_on_home_and_new_draft(client, fakes):

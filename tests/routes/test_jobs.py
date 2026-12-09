@@ -68,7 +68,7 @@ def test_briefing_job_is_idempotent(jobs, session, tg):
     assert jobs.post("/jobs/briefing", headers=H).json() == {"sent": 2}
     assert jobs.post("/jobs/briefing", headers=H).json() == {"sent": 0}
     assert sorted(c for c, _ in tg.sent) == [101, 102]
-    assert all("आपके 4 केस हैं" in text for _, text in tg.sent)
+    assert all("you have 4 cases" in text for _, text in tg.sent)
     assert len(session.exec(select(BriefingLog)).all()) == 2
 
 

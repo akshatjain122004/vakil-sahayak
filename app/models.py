@@ -18,7 +18,7 @@ class Advocate(SQLModel, table=True):
     name: str
     enrollment_no: str = ""
     phone: str | None = None
-    language: str = "hi"
+    language: str = "en"
     telegram_chat_id: int | None = Field(default=None, sa_column=Column(BigInteger, index=True))
     telegram_link_token: str = Field(default_factory=new_token, unique=True, index=True)
     created_at: datetime = Field(default_factory=utcnow)

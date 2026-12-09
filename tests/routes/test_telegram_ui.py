@@ -51,7 +51,7 @@ def test_send_briefing_unlinked_shows_whatsapp_button(client, ws):
     r = client.post("/briefing/send")
     assert r.status_code == 200
     assert "https://wa.me/?text=" in r.text
-    assert "आपके 4 केस हैं" in r.text
+    assert "you have 4 cases" in r.text
 
 
 def test_send_briefing_linked_reports_sent(client, session, ws, tg):
@@ -60,7 +60,7 @@ def test_send_briefing_linked_reports_sent(client, session, ws, tg):
     session.commit()
     r = client.post("/briefing/send")
     assert r.status_code == 200 and tg.sent[0][0] == 42
-    assert "wa.me" not in r.text and "ब्रीफ़िंग आपके टेलीग्राम पर भेज दी गई" in r.text
+    assert "wa.me" not in r.text and "Briefing sent to your Telegram." in r.text
 
 
 def test_client_card_has_telegram_deep_link(client, session, ws):
@@ -88,7 +88,7 @@ def test_hearing_telegram_client_reports_sent(client, session, ws, tg):
     r = client.post(f"/cases/{case.id}/hearing", data={"next_date": NEXT.isoformat(), "stage": "evidence",
                                                          "outcome": "Adjourned"})
     assert r.status_code == 200 and tg.sent[0][0] == 77
-    assert "wa.me" not in r.text and "टेलीग्राम पर भेज दी गई" in r.text
+    assert "wa.me" not in r.text and "sent to the client on Telegram" in r.text
 
 
 def test_hearing_telegram_failure_shows_fallback(client, session, ws):

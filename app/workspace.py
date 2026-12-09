@@ -30,7 +30,7 @@ def _seed(session: Session, advocate: Advocate, source: CaseSource, today: date)
 
 
 def create_workspace(session: Session, source: CaseSource, today: date) -> Advocate:
-    advocate = Advocate(name="Adv. Rajendra Rathore", enrollment_no="R/1234/2012", language="hi")
+    advocate = Advocate(name="Adv. Rajendra Rathore", enrollment_no="R/1234/2012", language="en")
     session.add(advocate)
     session.flush()
     _seed(session, advocate, source, today)
