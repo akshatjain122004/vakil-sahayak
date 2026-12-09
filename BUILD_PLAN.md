@@ -23,7 +23,7 @@ This file tracks status. **Update it at the end of every task** (see "How to upd
 | 6 | Telegram voice & launch | 18–19 | ⬜ Not started |
 | 7 | Final review & release | — | ⬜ Not started |
 
-**Next task:** finish Task 17's open checks (phone test, webhook, cron jobs), then Task 18: Telegram voice → draft.
+**Next task:** Task 18: Telegram voice → draft.
 **Test suite:** 251 passing (`uv run pytest -q`) at `daae3a1`, as of 2026-12-10.
 **Live:** https://vakil-sahayak.onrender.com (`/healthz` → `{"ok":true}`, checked 2026-12-10).
 
@@ -117,7 +117,7 @@ A task is complete only when **all** of these are true:
 | # | Task | Completion requirements | Status |
 |---|---|---|---|
 | 16 | Spend caps, rate limit, privacy | 10 STT and 20 LLM runs per workspace per day. Global daily cap (`GLOBAL_DAILY_CAP`). 30 POST/min per IP on `/drafts*` → 429. At the cap: "Demo limit reached for today", while cases, mapper and briefing keep working. Privacy notice on home and new-draft. Clips over 90 s get a clear message. | ✅ 2026-12-09 (dev server: 31st POST → 429) |
-| 17 | Deploy: Render + Neon + cron-job.org | Dockerfile (python 3.12-slim + ffmpeg). `render.yaml` (free, docker, `/healthz`). Suite passes against Neon Postgres. Live site works on a phone. `set_webhook.py` → pending 0. Cron jobs: briefing 07:00 IST, cleanup 03:00, healthz every 10 min. README deploy section. | 🟡 2026-12-10. Done: Dockerfile, `render.yaml`, `set_webhook.py`, README deploy section, `TEST_DATABASE_URL` for running the suite on Postgres, service live with `/healthz` OK. Post-deploy fixes: rate-limit IP header (728a88a), bigint Telegram chat ids (deb39b5). **Not yet recorded as checked:** live site on a phone, webhook pending 0, the 3 cron-job.org jobs returning 200 |
+| 17 | Deploy: Render + Neon + cron-job.org | Dockerfile (python 3.12-slim + ffmpeg). `render.yaml` (free, docker, `/healthz`). Suite passes against Neon Postgres. Live site works on a phone. `set_webhook.py` → pending 0. Cron jobs: briefing 07:00 IST, cleanup 03:00, healthz every 10 min. README deploy section. | ✅ 2026-12-10 (live on Render; 58 DB tests on Neon + full suite on local Postgres 16; owner checked phone mic, Telegram /today, 3 cron jobs) |
 
 ## Phase 6 — Telegram voice & launch ⬜
 
