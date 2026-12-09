@@ -202,3 +202,17 @@ def test_other_doc_types_flow(client, fakes, session, doc_type, title):
     assert client.get(f"/drafts/{draft_id}/ics").status_code == 404
     d = docx.Document(io.BytesIO(client.get(f"/drafts/{draft_id}/docx?lang=hi").content))
     assert d.paragraphs[0].text.startswith(REVIEW_LABEL_EN)
+
+
+def test_matter_picker_is_radio_list_not_long_select(client, session, fakes):
+    """A 16-item <select> misbehaved on a phone; the matter is chosen from tap-able radio rows."""
+    import re
+    html = client.get("/drafts/new").text
+    assert '<select name="case_id"' not in html
+    assert re.search(r'<input type="radio" name="case_id" value=""[^>]*checked', html)
+    adv = session.exec(select(Advocate)).one()
+    case = session.exec(select(Case).where(Case.advocate_id == adv.id)).first()
+    html = client.get(f"/drafts/new?case_id={case.id}").text
+    assert re.search(rf'<input type="radio" name="case_id" value="{case.id}"[^>]*checked', html)
+    assert not re.search(r'<input type="radio" name="case_id" value=""[^>]*checked', html)
+    assert case.title in html

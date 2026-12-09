@@ -97,3 +97,13 @@ pre.briefing { white-space: pre-wrap; word-wrap: break-word; font-family: inheri
   border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; }
 .card.delivery a.primary { display: inline-block; color: #fff; }
 .tg-link { word-break: break-all; font-size: .85rem; }
+.matters { border: 0; padding: 0; margin: 0; }
+.matters legend { margin-bottom: 6px; }
+.matter-list { max-height: 260px; overflow-y: auto; border: 1.5px solid var(--line); border-radius: var(--radius);
+  background: #fff; -webkit-overflow-scrolling: touch; }
+.matter { display: flex; align-items: center; gap: 12px; padding: 10px 14px; min-height: 48px;
+  border-bottom: 1px solid var(--line); cursor: pointer; }
+.matter:last-child { border-bottom: 0; }
+.matter input { width: auto; min-height: 0; flex: none; }
+.matter .meta { display: block; color: var(--muted); font-size: .8rem; }
+.matter:has(input:checked) { background: #fbf1e6; }

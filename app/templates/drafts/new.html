@@ -19,13 +19,17 @@
     <label><input type="radio" name="language" value="en" {% if language == "en" %}checked{% endif %}> English</label>
   </fieldset>
 
-  <label class="label" for="case_id">{{ t("Matter", "मामला") }}</label>
-  <select name="case_id" id="case_id">
-    <option value="">{{ "नया मामला · New matter" }}</option>
-    {% for c in cases %}
-    <option value="{{ c.id }}" {% if c.id == case_id %}selected{% endif %}>{{ c.title }}{% if c.cnr %} · {{ c.cnr }}{% endif %}</option>
-    {% endfor %}
-  </select>
+  <fieldset class="matters">
+    <legend class="label">{{ t("Matter", "मामला") }}</legend>
+    <div class="matter-list">
+      <label class="matter"><input type="radio" name="case_id" value="" {% if not case_id %}checked{% endif %}>
+        <span><strong>{{ t("New matter", "नया मामला") }}</strong></span></label>
+      {% for c in cases %}
+      <label class="matter"><input type="radio" name="case_id" value="{{ c.id }}" {% if c.id == case_id %}checked{% endif %}>
+        <span>{{ c.title }}{% if c.cnr %}<span class="meta">{{ c.cnr }}</span>{% endif %}</span></label>
+      {% endfor %}
+    </div>
+  </fieldset>
 
   <div class="recorder" id="recorder">
     <button type="button" class="rec" id="rec-btn" aria-pressed="false">
