@@ -1,0 +1,81 @@
+"""Notifier: Telegram (automatic) with a WhatsApp share-link (wa.me) fallback."""
+from dataclasses import dataclass
+from typing import Literal
+from urllib.parse import quote
+
+import httpx
+
+from app.messaging.messages import normalize_in_phone
+
+TELEGRAM_API = "https://api.telegram.org"
+
+
+class TelegramError(Exception):
+    pass
+
+
+@dataclass
+class Recipient:
+    name: str
+    phone: str | None
+    telegram_chat_id: int | None
+    preferred_channel: str
+
+
+@dataclass
+class Delivery:
+    channel: Literal["telegram", "whatsapp_link"]
+    status: Literal["sent", "link", "failed"]
+    url: str | None = None
+    error: str | None = None
+
+
+class WhatsAppLinkChannel:
+    def link(self, phone: str | None, text: str) -> str:
+        return f"https://wa.me/{phone or ''}?text={quote(text, safe='')}"
+
+
+class TelegramChannel:
+    def __init__(self, token: str, http: httpx.Client):
+        self._base = f"{TELEGRAM_API}/bot{token}"
+        self._http = http
+
+    def _call(self, method: str, **kwargs) -> dict:
+        try:
+            resp = self._http.post(f"{self._base}/{method}", timeout=20, **kwargs)
+        except httpx.HTTPError as e:
+            raise TelegramError(f"{method}: network error ({type(e).__name__})") from None
+        try:
+            body = resp.json()
+        except ValueError:
+            body = {}
+        if resp.status_code != 200 or not body.get("ok"):
+            # Never include the URL: it carries the bot token.
+            raise TelegramError(f"{method}: HTTP {resp.status_code} {body.get('description', '')}".strip())
+        return body
+
+    def send(self, chat_id: int, text: str) -> None:
+        self._call("sendMessage", json={"chat_id": chat_id, "text": text})
+
+    def send_document(self, chat_id: int, filename: str, data: bytes, caption: str) -> None:
+        self._call("sendDocument", data={"chat_id": str(chat_id), "caption": caption},
+                   files={"document": (filename, data)})
+
+
+class Notifier:
+    def __init__(self, telegram: TelegramChannel | None, whatsapp: WhatsAppLinkChannel | None = None):
+        self.telegram = telegram
+        self.whatsapp = whatsapp or WhatsAppLinkChannel()
+
+    def _link(self, r: Recipient, text: str, error: str | None = None) -> Delivery:
+        url = self.whatsapp.link(normalize_in_phone(r.phone), text)
+        return Delivery(channel="whatsapp_link", status="link", url=url, error=error)
+
+    def send(self, r: Recipient, text: str) -> Delivery:
+        if r.preferred_channel == "telegram" and r.telegram_chat_id is not None and self.telegram:
+            try:
+                self.telegram.send(r.telegram_chat_id, text)
+            except TelegramError as e:
+                return self._link(r, text, error=str(e))
+            return Delivery(channel="telegram", status="sent")
+        return self._link(r, text)

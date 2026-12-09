@@ -18,13 +18,13 @@ This file tracks status. **Update it at the end of every task** (see "How to upd
 | 1 | Drafting core | 1–7 | ✅ Complete |
 | 2 | Workspaces & web drafting | 8–10 | ✅ Complete |
 | 3 | Practice management | 11–12 | ✅ Complete |
-| 4 | Messaging & scheduled jobs | 13–15 | ⬜ Not started |
+| 4 | Messaging & scheduled jobs | 13–15 | 🟡 In progress |
 | 5 | Hardening & deployment | 16–17 | ⬜ Not started |
 | 6 | Telegram voice & launch | 18–19 | ⬜ Not started |
 | 7 | Final review & release | — | ⬜ Not started |
 
-**Next task:** Task 13: messages & Notifier.
-**Test suite:** 142 passing (`uv run pytest -q`), as of Task 12.
+**Next task:** Task 14: Telegram bot, linking, client updates.
+**Test suite:** 179 passing (`uv run pytest -q`), as of Task 13.
 
 Legend: ✅ complete · 🟡 in progress · ⬜ not started · ⛔ blocked
 
@@ -95,7 +95,7 @@ A task is complete only when **all** of these are true:
 | 11 | Dashboard, case detail, hearings | Home: privacy notice, today's cases by court, past-due with "Refresh (mock eCourts)", upcoming deadlines, new draft, reset, Hindi/English toggle. Case page: hearings, deadlines, simulate hearing, add CNR (16 alphanumeric, uppercased, else 400), edit client phone and channel. `record_hearing` returns `(Hearing, Delivery \| None)`. Cross-workspace → 404. | ✅ 2026-12-09 |
 | 12 | IPC → BNS mapper | ≥50 sections compiled **by hand from the official MHA/BPR&D table**, with source and date in the JSON. Accepts "IPC 498-A", "498a", "धारा 420". 420→318(4), 302→103(1), 498A→85, 379→303(2). Unknown → "not in table". | ✅ 2026-12-09 (63 sections) |
 
-## Phase 4 — Messaging & scheduled jobs ⬜
+## Phase 4 — Messaging & scheduled jobs 🟡
 
 **Goal:** the 7 am briefing and client next-date updates, over Telegram and WhatsApp links.
 
@@ -103,7 +103,7 @@ A task is complete only when **all** of these are true:
 
 | # | Task | Completion requirements | Status |
 |---|---|---|---|
-| 13 | Messages & Notifier | `normalize_in_phone`: "+91 98290 12345" / "09829012345" / "9829012345" → `919829012345`, invalid → None. Exact Hindi client-update text with Hindi month names. Briefing grouped by court. Telegram failure falls back to a WhatsApp link. | ⬜ |
+| 13 | Messages & Notifier | `normalize_in_phone`: "+91 98290 12345" / "09829012345" / "9829012345" → `919829012345`, invalid → None. Exact Hindi client-update text with Hindi month names. Briefing grouped by court. Telegram failure falls back to a WhatsApp link. | ✅ 2026-12-09 |
 | 14 | Telegram bot, linking, client updates | Webhook verifies the secret header (403 otherwise) and runs the handler in the background. `/start adv_…`, `/start cli_…`, bad token → "expired". `/today`. "Send briefing now". Deep links on home and the client card. `scripts/poll_telegram.py` for local dev. **Manual:** a real bot links and replies. | ⬜ |
 | 15 | Cron job endpoints | `POST /jobs/briefing` and `/jobs/cleanup` need `X-Jobs-Secret` (403 otherwise). Briefing is idempotent through the unique `BriefingLog`; a failed send can be retried. Cleanup deletes workspaces idle for 7+ days and old usage rows. | ⬜ |
 
@@ -173,6 +173,12 @@ Each entry: what was decided, why, and the cost if wrong.
 | 10 | The bail "verify" note is a Jinja comment `{# verify … #}` | A note in the template must never print into a draft | None |
 | 10 | Bold runs also get `w:bCs` (fix to the Task 5 renderer) | Word only bolds Devanagari through the complex-script flag, so Hindi headings were not bold | None |
 | 10+ | Hindi drafts show free-text facts (names, addresses, bank, return reason) in Devanagari. The narrative writer returns them as `facts_hi` in the same call; stored facts, the confirm page and case titles stay as typed | Owner found English names inside the Hindi notice | A transliterated name can be misspelt: the advocate reviews the draft (review label) |
+| 13 | Hindi briefing stages are translated through a small fixed map (`STAGE_HI`, e.g. evidence → साक्ष्य); unknown stages stay as stored | The spec's example reads "(साक्ष्य)", but stored stages are English | A stage outside the map shows in English |
+| 13 | Several cases in one court go on one line, joined by "; ". A case with no court is listed under "बिना कोर्ट" / "No court" | The brief says one line per court; pre-litigation matters have no court | None |
+| 13 | The briefing ends with "verify before relying" under deadlines, then the review label; the no-cases line carries the date: "(09.12.2026) आज कोई केस सूचीबद्ध नहीं है।" | Safety invariant on statutory dates; the date keeps the empty briefing tied to its day | None |
+| 13 | `normalize_in_phone` also requires 6–9 after a 91 prefix | "91" + a non-mobile number is not a valid Indian mobile | None |
+| 13 | Phone is normalized when a link is built, not on client edit; `record_hearing` still returns `(Hearing, None)` | Wiring client updates into hearings is Task 14 | Phones stay stored as typed |
+| 13 | `get_notifier` gives a Notifier with no Telegram channel when `TELEGRAM_BOT_TOKEN` is empty | Local and test runs without a bot fall back to WhatsApp links | None |
 | 10+ | Devanagari facts with different digits from the original are dropped. Identifiers (cheque no., FIR no., sections, phone) are never converted | An LLM must not change house numbers or identifiers | None |
 | 10+ | The writer gets display-formatted facts (DD.MM.YYYY, ₹2,50,000) and a per-doc-type voice (notices: "you" / "my client", never complainant/accused) | The narrative used ISO dates and complaint terms inside a notice | None |
 | 11 | New `get_today` dependency (`app/deps.py`), used by workspace seeding and all pages | Tests pin the date, so fixed dates like 2026-12-14 never go stale | None |
