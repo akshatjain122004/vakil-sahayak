@@ -1,5 +1,5 @@
 """Anonymous demo workspaces. A workspace is an Advocate row, identified by a signed cookie."""
-from datetime import date
+from datetime import date, datetime, timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
@@ -7,7 +7,7 @@ from itsdangerous import BadSignature, TimestampSigner
 from sqlmodel import Session, delete, select
 
 from app.cases.source import CaseSource
-from app.clock import utcnow
+from app.clock import IST, utcnow
 from app.config import Settings, get_settings
 from app.db import get_session
 from app.deps import get_case_source, get_today
@@ -48,6 +48,22 @@ def _delete_children(session: Session, advocate_id: int) -> None:
 def delete_workspace(session: Session, advocate: Advocate) -> None:
     _delete_children(session, advocate.id)
     session.delete(advocate)
+
+
+IDLE_DAYS = 7
+USAGE_KEEP_DAYS = 2
+
+
+def cleanup_workspaces(session: Session, now: datetime) -> int:
+    """Delete workspaces idle for 7+ days (with everything they own) and usage rows older than 2 days."""
+    cutoff = now - timedelta(days=IDLE_DAYS)
+    stale = session.exec(select(Advocate).where(Advocate.last_seen_at < cutoff)).all()
+    for advocate in stale:
+        delete_workspace(session, advocate)
+    usage_cutoff = now.astimezone(IST).date() - timedelta(days=USAGE_KEEP_DAYS)
+    session.exec(delete(Usage).where(Usage.day < usage_cutoff))
+    session.commit()
+    return len(stale)
 
 
 def reset_workspace(session: Session, advocate: Advocate, source: CaseSource, today: date) -> None:

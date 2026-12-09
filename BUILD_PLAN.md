@@ -18,13 +18,13 @@ This file tracks status. **Update it at the end of every task** (see "How to upd
 | 1 | Drafting core | 1–7 | ✅ Complete |
 | 2 | Workspaces & web drafting | 8–10 | ✅ Complete |
 | 3 | Practice management | 11–12 | ✅ Complete |
-| 4 | Messaging & scheduled jobs | 13–15 | 🟡 In progress |
+| 4 | Messaging & scheduled jobs | 13–15 | ✅ Complete |
 | 5 | Hardening & deployment | 16–17 | ⬜ Not started |
 | 6 | Telegram voice & launch | 18–19 | ⬜ Not started |
 | 7 | Final review & release | — | ⬜ Not started |
 
-**Next task:** Task 15: cron job endpoints.
-**Test suite:** 212 passing (`uv run pytest -q`), as of Task 14.
+**Next task:** Task 16: spend caps, rate limit, privacy.
+**Test suite:** 225 passing (`uv run pytest -q`), as of Task 15.
 
 Legend: ✅ complete · 🟡 in progress · ⬜ not started · ⛔ blocked
 
@@ -95,17 +95,17 @@ A task is complete only when **all** of these are true:
 | 11 | Dashboard, case detail, hearings | Home: privacy notice, today's cases by court, past-due with "Refresh (mock eCourts)", upcoming deadlines, new draft, reset, Hindi/English toggle. Case page: hearings, deadlines, simulate hearing, add CNR (16 alphanumeric, uppercased, else 400), edit client phone and channel. `record_hearing` returns `(Hearing, Delivery \| None)`. Cross-workspace → 404. | ✅ 2026-12-09 |
 | 12 | IPC → BNS mapper | ≥50 sections compiled **by hand from the official MHA/BPR&D table**, with source and date in the JSON. Accepts "IPC 498-A", "498a", "धारा 420". 420→318(4), 302→103(1), 498A→85, 379→303(2). Unknown → "not in table". | ✅ 2026-12-09 (63 sections) |
 
-## Phase 4 — Messaging & scheduled jobs 🟡
+## Phase 4 — Messaging & scheduled jobs ✅
 
 **Goal:** the 7 am briefing and client next-date updates, over Telegram and WhatsApp links.
 
-**Phase exit criteria:** a linked Telegram account gets `/today` and the scheduled briefing. A simulated hearing sends the Hindi client update (Telegram, or a `wa.me` link). Calling the briefing job twice sends once.
+**Phase exit criteria:** ✅ a linked Telegram account gets `/today` and the scheduled briefing. A simulated hearing sends the Hindi client update (Telegram, or a `wa.me` link). Calling the briefing job twice sends once.
 
 | # | Task | Completion requirements | Status |
 |---|---|---|---|
 | 13 | Messages & Notifier | `normalize_in_phone`: "+91 98290 12345" / "09829012345" / "9829012345" → `919829012345`, invalid → None. Exact Hindi client-update text with Hindi month names. Briefing grouped by court. Telegram failure falls back to a WhatsApp link. | ✅ 2026-12-09 |
 | 14 | Telegram bot, linking, client updates | Webhook verifies the secret header (403 otherwise) and runs the handler in the background. `/start adv_…`, `/start cli_…`, bad token → "expired". `/today`. "Send briefing now". Deep links on home and the client card. `scripts/poll_telegram.py` for local dev. **Manual:** a real bot links and replies. | ✅ 2026-12-09 (real @vakil_sahayak_bot via poller: advocate link, /today, Send briefing now, client link, hearing → Telegram update, all checked by the owner) |
-| 15 | Cron job endpoints | `POST /jobs/briefing` and `/jobs/cleanup` need `X-Jobs-Secret` (403 otherwise). Briefing is idempotent through the unique `BriefingLog`; a failed send can be retried. Cleanup deletes workspaces idle for 7+ days and old usage rows. | ⬜ |
+| 15 | Cron job endpoints | `POST /jobs/briefing` and `/jobs/cleanup` need `X-Jobs-Secret` (403 otherwise). Briefing is idempotent through the unique `BriefingLog`; a failed send can be retried. Cleanup deletes workspaces idle for 7+ days and old usage rows. | ✅ 2026-12-09 (dev server: briefing job sent 1 to the real linked chat, then 0; no header → 403) |
 
 ## Phase 5 — Hardening & deployment ⬜
 
@@ -186,6 +186,11 @@ Each entry: what was decided, why, and the cost if wrong.
 | 14 | Webhook answers 403 when `TELEGRAM_WEBHOOK_SECRET` is empty; compare is constant-time | Never run an unauthenticated webhook | None |
 | 14 | `BotDeps` fields for STT/LLM are optional (used from Task 18); updates without text are ignored for now | Task 18 adds voice | None |
 | 14 | `TelegramChannel.call(method, timeout, ...)` is public; the poller silences httpx INFO logs | The poller needs `getUpdates`/`deleteWebhook`; httpx logs URLs, which carry the token | None |
+| 15 | "Send fails" means the Delivery is not `sent` (a Telegram error falls back to a link); the claim is released then, and also if sending raises | `Notifier.send` doesn't raise on Telegram errors | None |
+| 15 | Jobs answer 403 when `JOBS_SECRET` is empty; compare is constant-time | Never run open job endpoints | None |
+| 15 | Usage rows are kept for today and the 2 days before (IST); older ones are deleted | "Older than 2 days" | None |
+| 15 | Only web visits update `last_seen_at`; Telegram use does not | As planned | A workspace used only through Telegram is deleted after 7 days |
+| 15 | Cleanup compares tz-aware `now - 7 days` with `last_seen_at` | Works on SQLite; Postgres is checked when the suite runs on Neon in Task 17 | Wrong cutoff on Postgres until then |
 | 10+ | Devanagari facts with different digits from the original are dropped. Identifiers (cheque no., FIR no., sections, phone) are never converted | An LLM must not change house numbers or identifiers | None |
 | 10+ | The writer gets display-formatted facts (DD.MM.YYYY, ₹2,50,000) and a per-doc-type voice (notices: "you" / "my client", never complainant/accused) | The narrative used ISO dates and complaint terms inside a notice | None |
 | 11 | New `get_today` dependency (`app/deps.py`), used by workspace seeding and all pages | Tests pin the date, so fixed dates like 2026-12-14 never go stale | None |
