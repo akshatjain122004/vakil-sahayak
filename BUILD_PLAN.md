@@ -138,6 +138,17 @@ A task is complete only when **all** of these are true:
 - [ ] `feat/mvp` merged into `main` (only with the owner's approval), deployed, and the demo video recorded.
 - [ ] Stretch, only if time remains: CrPC→BNSS and Evidence Act→BSA tables.
 
+## Future (after Phase 7) — Section finder 💡
+
+Owner's idea (2026-12-09): the advocate describes the problem and the app suggests which sections apply and what action to take. **Held until the MVP ships**, then designed properly (brainstorm → spec → plan).
+
+Ground rules agreed so far:
+- **Corpus:** bare acts from India Code (public), section by section: BNS, BNSS and the NI Act first, then BSA and CPC. Not the Constitution, which rarely decides district-court matters. Embeddings in Neon pgvector.
+- **It suggests, it never decides.** A separate screen shows 3–5 candidates. Each one has the exact quoted bare-act text, a source link and "suggestion — verify". A weak match answers "no confident match" instead of guessing.
+- **Nothing reaches a draft automatically.** The advocate picks a section; only then can it fill a field such as the bail application's sections.
+- **Evaluate before showing it to anyone:** 50–100 fact patterns with the correct sections, checked by an advocate, with an accuracy figure.
+- It builds on the hand-checked IPC→BNS table from Task 12.
+
 ---
 
 ## Decision log (rulings made during the build)
