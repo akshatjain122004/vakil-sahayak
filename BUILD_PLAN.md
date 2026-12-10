@@ -23,8 +23,8 @@ This file tracks status. **Update it at the end of every task** (see "How to upd
 | 6 | Telegram voice & launch | 18–19 | ✅ Complete |
 | 7 | Final review & release | — | 🟡 In progress |
 
-**Next task:** Phase 7: whole-branch code review by a fresh reviewer.
-**Test suite:** 278 passing (`uv run pytest -q`), as of Task 18 (2026-12-10).
+**Next task:** Phase 7: owner's go-ahead to merge `feat/mvp` into `main` (switch `render.yaml` to `main`), deploy, record the demo video.
+**Test suite:** 313 passing (`uv run pytest -q`), as of the Phase 7 review fixes (2026-12-10).
 **Live:** https://vakil-sahayak.onrender.com (`/healthz` → `{"ok":true}`, checked 2026-12-10).
 
 Legend: ✅ complete · 🟡 in progress · ⬜ not started · ⛔ blocked
@@ -133,9 +133,9 @@ A task is complete only when **all** of these are true:
 ## Phase 7 — Final review & release 🟡
 
 **Exit criteria:**
-- [ ] A whole-branch code review by a fresh reviewer, covering the detailed plan's "Review Focus" section.
-- [ ] Critical and Important findings fixed, each with a test written first and the suite green.
-- [ ] Minor findings recorded below under "Deferred minors".
+- [x] A whole-branch code review by a fresh reviewer, covering the detailed plan's "Review Focus" section (2026-12-10).
+- [x] Critical and Important findings fixed, each with a test written first and the suite green (R1–R6, 2026-12-10).
+- [x] Minor findings recorded below under "Deferred minors".
 - [ ] `feat/mvp` merged into `main` (only with the owner's approval), deployed, and the demo video recorded.
 - [ ] Stretch, only if time remains: CrPC→BNSS and Evidence Act→BSA tables.
 
@@ -205,7 +205,7 @@ Each entry: what was decided, why, and the cost if wrong.
 | 15 | "Send fails" means the Delivery is not `sent` (a Telegram error falls back to a link); the claim is released then, and also if sending raises | `Notifier.send` doesn't raise on Telegram errors | None |
 | 15 | Jobs answer 403 when `JOBS_SECRET` is empty; compare is constant-time | Never run open job endpoints | None |
 | 15 | Usage rows are kept for today and the 2 days before (IST); older ones are deleted | "Older than 2 days" | None |
-| 15 | Only web visits update `last_seen_at`; Telegram use does not | As planned | A workspace used only through Telegram is deleted after 7 days |
+| 15 | Only web visits update `last_seen_at`; Telegram use does not (**superseded in Phase 7, R4**) | As planned | A workspace used only through Telegram is deleted after 7 days |
 | 15 | Cleanup compares tz-aware `now - 7 days` with `last_seen_at` | Works on SQLite; Postgres is checked when the suite runs on Neon in Task 17 | Wrong cutoff on Postgres until then |
 | 16 | Confirm uses quota only when the form is complete (just before the narrative LLM call), and before the draft is changed | Fixing a typo in an incomplete form must not burn quota; a refused confirm must not leave new facts with an old narrative | None |
 | 16 | The "other language" narrative (written once per draft on first .docx/preview) is not counted | It is cached and bounded by the drafts already counted | One extra LLM call per draft per day at most |
@@ -257,6 +257,21 @@ Each entry: what was decided, why, and the cost if wrong.
 ## Deferred minors
 
 - Task 9: `draft_timeline` uses the default 7 transit days, not `settings.assumed_transit_days`.
+- Phase 7 review (2026-12-10), minors not fixed before merge:
+  - `case_id` on `POST /drafts`: `"²".isdigit()` is true, so `int()` gives a 500; very large ids overflow Postgres `integer`. Use `re.fullmatch(r"\d{1,9}", …)`.
+  - No length cap on the transcript and the confirm free-text fields (up to 1 MB, about 250k tokens per quota unit). Cap at about 5,000 characters.
+  - The 10 MB upload check runs after Starlette has spooled the body; reject on `Content-Length` in middleware.
+  - STT quota is charged for clips that turn out too long or undecodable, and for a failed Telegram download.
+  - Briefing deadline lines don't name the case or mark "estimated"; the bot timeline omits "estimated" and the holiday `filing_allowed_on` date.
+  - IPC→BNS: "420 आईपीसी", "धारा ४२०" (Devanagari digits) and "s. 420" answer "not in table" for sections that are in it.
+  - `normalize_in_phone` rejects "0091 98290 12345" and "+91 098290 12345", which the client form accepts, so those clients silently get the contact picker.
+  - `strip_citations` drops any sentence with "X vs Y"; if a slot loses everything it renders empty (a bare "2. " in the s138 notice). The Devanagari `_facts` values don't pass through it.
+  - htmx is loaded from unpkg with no SRI, and no `hx-` attribute is used: remove it or pin it.
+  - Two redirect sanitisers (`safe_next` in `pages.py`, `_local_path` in `workspace.py`); merge into one.
+  - Bot: `/start` with no payload says "link expired" (should show help); a failed `send_document` is only logged, so the user never hears back.
+  - `render.yaml` deploys `branch: feat/mvp`; switch to `main` at merge.
+  - The `/w/{token}` master token appears in URL paths, so it reaches uvicorn and Cloudflare access logs.
+- Phase 7 review, set aside by the reviewer and confirmed as already ruled: national-only holiday calendar (logged; dates say "verify"), the uncounted other-language narrative (Task 16), Telegram voice costing 1 stt + 2 llm (Task 18), link tokens never rotating (Task 14), the in-memory rate limiter, webhook answering 200 before processing (spec §218), login CSRF through `/w/{token}` (demo data only), per-workspace quotas bypassed with fresh cookies (the global cap bounds spend; R5 now bounds storage), notice date fixed to creation day (Task 9), legal accuracy of templates and the BNS table (advocate review).
 
 ---
 
