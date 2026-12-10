@@ -135,6 +135,15 @@ def _linked(session: Session, chat_id: int) -> Advocate | None:
     return session.exec(select(Advocate).where(Advocate.telegram_chat_id == chat_id)).first()
 
 
+def _touch(session: Session, chat_id: int) -> None:
+    """Any message from a linked chat counts as use: cleanup must not delete a Telegram-only workspace."""
+    adv = _linked(session, chat_id)
+    if adv is not None:
+        adv.last_seen_at = utcnow()
+        session.add(adv)
+        session.commit()
+
+
 def _timeline_text(draft: Draft, today) -> str | None:
     timeline = svc.draft_timeline(draft, today)
     if not timeline:
@@ -227,6 +236,7 @@ def handle_update(update: dict, session: Session, deps: BotDeps) -> None:
     chat_id = (message.get("chat") or {}).get("id")
     if chat_id is None:
         return
+    _touch(session, chat_id)
     media = message.get("voice") or message.get("audio")
     if isinstance(media, dict) and media.get("file_id"):
         _voice_to_draft(session, deps, chat_id, media)

@@ -148,7 +148,7 @@ A fresh reviewer read `f56412c..0136fca` (123 files). Verdict: **merge after fix
 | R1 | An amount (or age, demand days, FIR year) of 0 or less gave a 500 after quota was charged (`amount_in_words` raises) | `validate_facts` returns an `invalid` issue for these fields when ≤ 0 | ✅ 2026-12-10 |
 | R2 | `.ics` UIDs were the same for every s138 draft created on one day, so importing a second file replaced the first matter's events | UID is now `{key}-{due}-d{draft_id}@vakilsahayak`; `DTSTAMP` is the download time | ✅ 2026-12-10 |
 | R3 | `strip_citations` kept "Arnesh Kumar's case", "2014 Cr.L.J. 123", "Hon'ble Supreme Court has held…" and Hindi equivalents | Also strips sentences naming the Supreme/High/Apex Court, "precedent", "laid down", "held that", "ruling", "<Name>'s case" (not Applicant/Accused/Prosecution…), more law reports (Cr.L.J., ILR, JT, DLT, RCR, MPLJ) and Hindi सर्वोच्च/उच्च/उच्चतम न्यायालय, न्याय दृष्टांत, विधि व्यवस्था, प्रतिपादित, अभिनिर्धारित, नज़ीर. Tests pin ordinary grounds that must stay ("held in custody", "this Hon'ble Court", "प्रार्थी के मामले में", "निर्णय तक") | ✅ 2026-12-10 |
-| R4 | A workspace used only through Telegram was deleted after 7 days (`last_seen_at` never updated by the bot) | ⬜ | ⬜ |
+| R4 | A workspace used only through Telegram was deleted after 7 days (`last_seen_at` never updated by the bot) | `handle_update` updates `last_seen_at` for any message from a linked chat (`_touch`) | ✅ 2026-12-10 |
 | R5 | Every cookieless GET created a seeded workspace (31 rows) with no limit | ⬜ | ⬜ |
 | R6 | Audio with no duration header was decoded whole into memory before the 90 s check (a 10 MB webm is about 400 MB of WAV, which means OOM on Render), and a header could understate the length | ⬜ | ⬜ |
 
@@ -250,6 +250,7 @@ Each entry: what was decided, why, and the cost if wrong.
 | 12 | `ipc_title` = `bns_title` = the table's Subject column | The table gives one subject per row | IPC headings that BNS reworded show the BNS wording |
 | 10 | Affidavit says "S/o / D/o / W/o" (Hindi "पुत्र / पुत्री / पत्नी") | The facts have no gender field; the advocate strikes out what doesn't apply | One more edit for the advocate |
 | P7 | `.ics` UID includes the draft id (the plan fixed `{key}-{due}@vakilsahayak`) and `DTSTAMP` is the download time | Two s138 drafts made on one day had the same UIDs, so a calendar import overwrote the other matter's deadlines | Calendars that imported an old file keep those events as separate entries |
+| P7 | Any message from a linked Telegram chat updates the workspace's `last_seen_at` (Task 15 had ruled that only web visits count) | The spec says "untouched for 7 days", and the bot is the voice-first channel; Telegram-only advocates lost their workspace without warning | Receiving the 7 am briefing alone still doesn't count, so a linked advocate who never writes to the bot is cleaned up after 7 days |
 
 ## Deferred minors
 

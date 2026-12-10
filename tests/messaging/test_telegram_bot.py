@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 from sqlmodel import select
@@ -8,7 +8,8 @@ from app.deps import get_bot_deps, get_today
 from app.messaging.notifier import Notifier
 from app.messaging.telegram_bot import BotDeps, handle_update
 from app.models import Advocate, Client
-from app.workspace import create_workspace
+from app.clock import utcnow
+from app.workspace import cleanup_workspaces, create_workspace
 from tests.messaging.fakes import FakeTelegram
 
 TODAY = date(2026, 12, 9)
@@ -308,3 +309,15 @@ def test_every_menu_command_gets_its_own_answer(session, linked, vdeps, vtg):
     assert "4 cases" in vtg.sent[-1][1]
     handle_update(_msg("/help"), session, vdeps)
     assert vtg.sent[-1][1] == telegram_bot.HELP
+
+
+@pytest.mark.parametrize("text", ["/today", "/help", "/draft bail"])
+def test_using_the_bot_keeps_the_workspace_alive(session, adv, deps, tg, text):
+    """A workspace used only through Telegram must not be cleaned up as idle."""
+    handle_update(_msg(f"/start adv_{adv.telegram_link_token}"), session, deps)
+    adv.last_seen_at = utcnow() - timedelta(days=8)
+    session.add(adv)
+    session.commit()
+    handle_update(_msg(text), session, deps)
+    assert cleanup_workspaces(session, utcnow()) == 0
+    assert session.exec(select(Advocate).where(Advocate.token == adv.token)).first() is not None
