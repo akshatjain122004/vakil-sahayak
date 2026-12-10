@@ -187,7 +187,7 @@ def test_transcribe_failure_offers_typed_input(client, fakes):
 def test_transcribe_too_long(client, fakes):
     fakes["transcriber"] = FakeTranscriber(error=AudioTooLong(120, 90))
     r = client.post("/drafts/transcribe", files={"audio": ("a.webm", b"x", "audio/webm")})
-    assert r.status_code == 200 and "90" in r.text
+    assert r.status_code == 200 and "longer than 90 s" in r.text
 
 
 @pytest.mark.parametrize("doc_type,title", [

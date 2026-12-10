@@ -1,7 +1,7 @@
 """Sarvam speech-to-text (Hinglish/Hindi code-switching). Sync API accepts <=30 s per request."""
 import httpx
 
-from app.stt.audio import AudioError, AudioTooLong, audio_duration, normalize_audio, split_wav
+from app.stt.audio import AudioError, AudioTooLong, decode_limited, split_wav
 
 SARVAM_URL = "https://api.sarvam.ai/speech-to-text"
 CHUNK_SECONDS = 25  # Sarvam sync limit is 30 s (verified 2026-12-09)
@@ -19,10 +19,7 @@ class SarvamTranscriber:
 
     def transcribe(self, data: bytes, max_seconds: int = 90) -> str:
         try:
-            seconds = audio_duration(data)
-            if seconds > max_seconds:
-                raise AudioTooLong(seconds, max_seconds)
-            chunks = split_wav(normalize_audio(data), CHUNK_SECONDS)
+            chunks = split_wav(decode_limited(data, max_seconds), CHUNK_SECONDS)
         except AudioTooLong:
             raise
         except AudioError as e:

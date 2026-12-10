@@ -229,7 +229,7 @@ def test_voice_over_quota_replies_with_limit_message(session, linked, vdeps, vtg
 
 
 @pytest.mark.parametrize("error, words", [
-    (AudioTooLong(120, 90), "120"),
+    (AudioTooLong(120, 90), "longer than 90 s"),
     (TranscriptionFailed("sarvam HTTP 500"), "transcribe"),
 ])
 def test_audio_errors_get_friendly_replies(session, linked, vdeps, vtg, error, words):

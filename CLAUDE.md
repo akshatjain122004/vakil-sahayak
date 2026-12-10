@@ -83,7 +83,7 @@ tests/         mirrors app/
 - **OpenAI** model is `gpt-5.4-mini` (env `OPENAI_MODEL`). Use `client.chat.completions.parse(..., response_format=PydanticModel)`. Don't pass `temperature`.
 - **SQLite reuses ids** after a delete, so compare workspaces by `token` in tests.
 - In tests, call `client.cookies.clear()` before setting a forged cookie, or the old cookie is still sent.
-- MediaRecorder webm has no duration header; `audio_duration` falls back to decoding.
+- MediaRecorder webm has no duration header, and any header can lie. The transcriber uses `decode_limited` (decode at most limit + 1 s, measure decoded samples); never decode a whole upload, since 10 MB of 6 kbps opus is hours (OOM on Render). ffmpeg calls go through `_run` with a timeout.
 - The table for `Case` is named `cases`, because `case` is reserved in SQL.
 - **Postgres is stricter than SQLite.** Telegram chat ids need `BigInteger` (SQLite accepted them as int). Run the suite with `TEST_DATABASE_URL` before trusting a model change.
 - `make_engine` rewrites `postgres://` URLs to `postgresql+psycopg://`. Neon sessions are UTC; its pooled endpoint rejects `options=-c timezone=…`.

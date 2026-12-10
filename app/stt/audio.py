@@ -12,9 +12,21 @@ class AudioError(Exception):
 
 
 class AudioTooLong(AudioError):
+    """`seconds` is how much was decoded before stopping, not the full length of the recording."""
+
     def __init__(self, seconds: float, limit: int):
-        super().__init__(f"audio is {seconds:.0f}s, limit is {limit}s")
+        super().__init__(f"audio is longer than {limit}s")
         self.seconds, self.limit = seconds, limit
+
+
+FFMPEG_TIMEOUT = 60  # seconds; decoding ~90 s of audio takes well under one
+
+
+def _run(cmd: list[str], **kw) -> subprocess.CompletedProcess:
+    try:
+        return subprocess.run(cmd, capture_output=True, timeout=FFMPEG_TIMEOUT, **kw)
+    except subprocess.TimeoutExpired:
+        raise AudioError("audio took too long to decode") from None
 
 
 @contextmanager
@@ -31,10 +43,8 @@ def _tempfile(data: bytes | None = None, suffix: str = ""):
 
 def audio_duration(data: bytes) -> float:
     with _tempfile(data) as src:
-        proc = subprocess.run(
-            ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", src],
-            capture_output=True, text=True,
-        )
+        proc = _run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", src],
+                    text=True)
     try:
         return float(proc.stdout.strip())
     except ValueError:
@@ -43,18 +53,31 @@ def audio_duration(data: bytes) -> float:
             wav = normalize_audio(data)
         except AudioError:
             raise AudioError("could not read audio duration") from None
-        with wave.open(io.BytesIO(wav)) as w:
-            return w.getnframes() / w.getframerate()
+        return wav_seconds(wav)
 
 
-def normalize_audio(data: bytes) -> bytes:
-    """Any container/codec -> 16 kHz mono 16-bit PCM WAV."""
+def wav_seconds(wav: bytes) -> float:
+    with wave.open(io.BytesIO(wav)) as w:
+        return w.getnframes() / w.getframerate()
+
+
+def decode_limited(data: bytes, max_seconds: int) -> bytes:
+    """Decode to 16 kHz mono WAV, but never more than max_seconds + 1 s of it, and raise AudioTooLong if
+    the audio runs past max_seconds. The length comes from the decoded samples, never the container
+    header, which may be missing (MediaRecorder webm) or false, and a small upload can hold hours."""
+    wav = normalize_audio(data, max_seconds=max_seconds + 1)
+    seconds = wav_seconds(wav)
+    if seconds > max_seconds:
+        raise AudioTooLong(seconds, max_seconds)
+    return wav
+
+
+def normalize_audio(data: bytes, max_seconds: float | None = None) -> bytes:
+    """Any container/codec -> 16 kHz mono 16-bit PCM WAV (only the first max_seconds, if given)."""
+    limit = ["-t", str(max_seconds)] if max_seconds is not None else []
     with _tempfile(data) as src, _tempfile(suffix=".wav") as dst:
-        proc = subprocess.run(
-            ["ffmpeg", "-loglevel", "error", "-y", "-i", src, "-ar", "16000", "-ac", "1",
-             "-c:a", "pcm_s16le", dst],
-            capture_output=True,
-        )
+        proc = _run(["ffmpeg", "-loglevel", "error", "-y", "-i", src, *limit, "-ar", "16000", "-ac", "1",
+                     "-c:a", "pcm_s16le", dst])
         if proc.returncode != 0:
             raise AudioError(proc.stderr.decode(errors="replace")[:200])
         with open(dst, "rb") as f:

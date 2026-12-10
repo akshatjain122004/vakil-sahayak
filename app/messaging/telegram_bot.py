@@ -189,8 +189,8 @@ def _voice_to_draft(session: Session, deps: BotDeps, chat_id: int, media: dict) 
         _reply(deps, chat_id, _both(LIMIT_MESSAGE[::-1]))
         return
     except AudioTooLong as e:
-        _reply(deps, chat_id, f"रिकॉर्डिंग {e.seconds:.0f} सेकंड की है; सीमा {e.limit} सेकंड है। कृपया छोटी रिकॉर्डिंग भेजें।\n"
-                              f"The recording is {e.seconds:.0f} s; the limit is {e.limit} s. Please send a shorter one.")
+        _reply(deps, chat_id, f"रिकॉर्डिंग {e.limit} सेकंड से लंबी है। कृपया छोटी रिकॉर्डिंग भेजें।\n"
+                              f"The recording is longer than {e.limit} s. Please send a shorter one.")
         return
     except (TranscriptionFailed, AudioError):
         _reply(deps, chat_id, _both(NO_TRANSCRIPT))
