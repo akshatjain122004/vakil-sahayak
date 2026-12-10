@@ -23,7 +23,7 @@ This file tracks status. **Update it at the end of every task** (see "How to upd
 | 6 | Telegram voice & launch | 18–19 | 🟡 In progress |
 | 7 | Final review & release | — | ⬜ Not started |
 
-**Next task:** Task 18 Step 5: the owner sends a real Hinglish voice note to the bot from a phone (a .docx should arrive within about a minute). Then Task 19.
+**Next task:** Task 19: E2E on real phones, README, demo script.
 **Test suite:** 274 passing (`uv run pytest -q`), as of Task 18 (2026-12-10).
 **Live:** https://vakil-sahayak.onrender.com (`/healthz` → `{"ok":true}`, checked 2026-12-10).
 
@@ -127,7 +127,7 @@ A task is complete only when **all** of these are true:
 
 | # | Task | Completion requirements | Status |
 |---|---|---|---|
-| 18 | Telegram voice → draft | `/draft <type>` (10-minute memory, default s138). Voice/audio → quota → transcribe → extract. If complete, sends the .docx with the review caption and the timeline. If incomplete, sends a `/w/{token}?next=/drafts/{id}/confirm` link. Unlinked chats are ignored. Quota and audio errors get friendly replies. | 🟡 2026-12-10: code, tests and deploy done (20 new tests); `/draft` choice moved to the database after the first live test. **Waiting on:** the real voice note from a phone |
+| 18 | Telegram voice → draft | `/draft <type>` (10-minute memory, default s138). Voice/audio → quota → transcribe → extract. If complete, sends the .docx with the review caption and the timeline. If incomplete, sends a `/w/{token}?next=/drafts/{id}/confirm` link. Unlinked chats are ignored. Quota and audio errors get friendly replies. | ✅ 2026-12-10 (live: owner sent real Hinglish voice notes from a phone; `/draft affidavit` and `/draft s138` both returned a .docx; `/draft` choice moved to the database after the first live test; `/` command menu added) |
 | 19 | E2E on real phones, README, demo script | Full suite green. The real-phone checklist passes (4 doc types, WhatsApp link, Telegram briefing, mapper, reset). `docs/demo-script.md` (2-minute shot list). README: what it is, live URL, architecture, local setup, safety design, limitations. | ⬜ |
 
 ## Phase 7 — Final review & release ⬜
