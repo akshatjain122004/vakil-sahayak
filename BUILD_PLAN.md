@@ -23,7 +23,7 @@ This file tracks status. **Update it at the end of every task** (see "How to upd
 | 6 | Telegram voice & launch | 18–19 | 🟡 In progress |
 | 7 | Final review & release | — | ⬜ Not started |
 
-**Next task:** Task 19: E2E on real phones, README, demo script.
+**Next task:** Task 19 Step 2: the owner runs the real-phone checklist; then Phase 7 (whole-branch review).
 **Test suite:** 274 passing (`uv run pytest -q`), as of Task 18 (2026-12-10).
 **Live:** https://vakil-sahayak.onrender.com (`/healthz` → `{"ok":true}`, checked 2026-12-10).
 
@@ -128,7 +128,7 @@ A task is complete only when **all** of these are true:
 | # | Task | Completion requirements | Status |
 |---|---|---|---|
 | 18 | Telegram voice → draft | `/draft <type>` (10-minute memory, default s138). Voice/audio → quota → transcribe → extract. If complete, sends the .docx with the review caption and the timeline. If incomplete, sends a `/w/{token}?next=/drafts/{id}/confirm` link. Unlinked chats are ignored. Quota and audio errors get friendly replies. | ✅ 2026-12-10 (live: owner sent real Hinglish voice notes from a phone; `/draft affidavit` and `/draft s138` both returned a .docx; `/draft` choice moved to the database after the first live test; `/` command menu added) |
-| 19 | E2E on real phones, README, demo script | Full suite green. The real-phone checklist passes (4 doc types, WhatsApp link, Telegram briefing, mapper, reset). `docs/demo-script.md` (2-minute shot list). README: what it is, live URL, architecture, local setup, safety design, limitations. | ⬜ |
+| 19 | E2E on real phones, README, demo script | Full suite green. The real-phone checklist passes (4 doc types, WhatsApp link, Telegram briefing, mapper, reset). `docs/demo-script.md` (2-minute shot list). README: what it is, live URL, architecture, local setup, safety design, limitations. || 🟡 2026-12-10: README, `docs/demo-script.md` and 4 screenshots (`docs/screenshots/`) done; suite 274 green. **Waiting on:** the owner's real-phone checklist (Android Chrome + iPhone Safari) |
 
 ## Phase 7 — Final review & release ⬜
 
@@ -214,6 +214,8 @@ Each entry: what was decided, why, and the cost if wrong.
 | 18 | Voice notes over 10 MB (Telegram's `file_size`) are refused before download | Same cap as web uploads | None |
 | 18 | Bot replies are bilingual (Hindi line, then English), like the existing bot messages | Consistency | None |
 | Owner request | Telegram "/" command menu: `/draft`, `/today`, `/help` with English (default) and Hindi descriptions, registered through `setMyCommands` by `scripts/set_webhook.py` (run 2026-12-10, live) | Owner wanted suggestions on typing "/", like Claude Code | None |
+| 19 | The demo dictation extends the spec's Rathore transcript (same names, amount, dates) so only the drawer's address is missing | The spec's version leaves 5 required fields empty, too many to type on camera | None |
+| 19 | README screenshots are taken from a local server with fictional seed data (headless Chromium, 390 px wide); no draft-result screenshot, since that needs paid API calls | Cheap and reproducible | The README lacks a picture of the finished draft until the owner adds one |
 | Owner request | UI redesign ("cause list"): stamp-paper ground, court-ink text, one red-tape accent, manila court plaques; Tiro Devanagari Hindi + Mukta; ruled rows instead of cards; draft preview as legal paper with a red margin. New `tt()` for short inline words without the English gloss. Home heading reads "Today's cause list" | Owner asked for a more distinctive, better-looking frontend | None; all text strings the tests pin are unchanged except that heading |
 | 10+ | Devanagari facts with different digits from the original are dropped. Identifiers (cheque no., FIR no., sections, phone) are never converted | An LLM must not change house numbers or identifiers | None |
 | 10+ | The writer gets display-formatted facts (DD.MM.YYYY, ₹2,50,000) and a per-doc-type voice (notices: "you" / "my client", never complainant/accused) | The narrative used ISO dates and complaint terms inside a notice | None |

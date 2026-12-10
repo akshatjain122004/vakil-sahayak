@@ -1,22 +1,115 @@
-# Vakil Sahayak
+# Vakil Sahayak · वकील सहायक
 
-Hindi-first, voice-first assistant for district-court advocates in India: dictate the facts in Hinglish,
-get a reviewed legal draft (.docx) with statutory deadlines, a 7 am case briefing on Telegram, and
-client next-date updates over Telegram or WhatsApp links. Portfolio project; all demo data is fictional.
+**A Hindi-first, voice-first assistant for district-court advocates in India.** The advocate speaks the facts of a
+matter in Hinglish and gets back a legal draft (.docx, in Hindi or English) with its statutory deadlines worked out.
+The app also keeps the day's cause list, sends a 7 am case briefing on Telegram, and sends clients their next hearing
+date in Hindi.
 
-> The full README (architecture, safety design, limitations, demo) arrives with Task 19.
+**Live demo:** https://vakil-sahayak.onrender.com. Open it on a phone; each visitor gets a private demo workspace.
+**Telegram bot:** [@vakil_sahayak_bot](https://t.me/vakil_sahayak_bot). Link it from the app's home page.
+
+> Portfolio project. All demo data is fictional; do not enter real client data. Every draft is marked
+> **"Draft — for advocate review"** and is not legal advice.
+
+| Today's cause list | Voice to draft | Case and client | IPC → BNS |
+|---|---|---|---|
+| ![Home](docs/screenshots/home.png) | ![New draft](docs/screenshots/new-draft.png) | ![Case](docs/screenshots/case.png) | ![IPC to BNS](docs/screenshots/bns.png) |
+
+## Why
+
+District advocates in Rajasthan, UP and MP carry 100–150 cases, draft by copy-paste, work from a phone, and spend the
+day answering "Vakil sahab, next date kab hai?". The existing legal-tech tools are English-first, desktop-first and
+built for High Court and Supreme Court practice. This one starts from the district advocate: Hindi, voice and chat.
+
+## What it does
+
+- **Voice → draft.** Record (or type) the facts. Sarvam speech-to-text turns them into a transcript, OpenAI extracts
+  the facts into a fixed schema, and the advocate checks every field before anything is drafted. Missing fields block
+  the draft. Four documents: Section 138 cheque-bounce notice, legal notice for recovery of money, affidavit, and bail
+  application, each in Hindi and English.
+- **Statutory deadlines.** For a cheque bounce: the last day for the notice, the drawer's 15 days to pay, and the
+  complaint window, rolled past Sundays and court holidays. Exported as a calendar file (.ics).
+- **The day's cases.** A dashboard grouped by court, cases whose date has passed, deadlines for the next 7 days, and a
+  mock eCourts refresh.
+- **Briefing and client updates.** A 7 am Telegram briefing (also on demand with `/today`). After a hearing the client
+  gets the next date in Hindi on Telegram or through a pre-filled WhatsApp link.
+- **Telegram voice drafting.** Send `/draft s138|notice|affidavit|bail`, then a voice note; the .docx comes back in
+  the chat. If facts are missing, the bot sends a link to the confirm screen. Typing `/` shows the command menu.
+- **IPC → BNS.** "IPC 420", "498a" or "धारा 420" → the BNS section, from a hand-compiled table of 63 sections.
+
+## Safety design
+
+The things an advocate cannot afford to get wrong are kept out of the language model's hands.
+
+| Risk | How it is handled |
+|---|---|
+| A wrong limitation date | Every statutory date comes from plain, unit-tested code (`app/deadlines/`), never from the LLM, and is shown with "verify before relying". |
+| Invented case law | Drafts carry no case-law citations. All LLM narrative passes through `strip_citations`. |
+| Made-up legal structure | Statutory wording and paragraph structure live in templates (`app/templates/drafts/<doc_type>/<lang>.txt.j2`). The LLM fills only the declared narrative slots. |
+| Wrong facts | The advocate confirms every extracted field. Amounts in words (lakh/crore, Hindi and English) are computed by code. Identifiers (cheque, FIR, section numbers) are never transliterated. |
+| A wrong IPC → BNS answer | The table was compiled by hand from the official correspondence table and cross-checked; each entry cites its source page. Unknown sections answer "not in table", never a guess. |
+| Treating output as final | Every draft, .docx and timeline carries "Draft — for advocate review" / "प्रारूप — अधिवक्ता द्वारा जाँच हेतु". |
+| Abuse of a public demo | Per-workspace and global daily caps on paid API calls, plus a per-IP rate limit on drafting. |
+
+## Architecture
+
+```
+ Phone browser (Jinja2 + HTMX)            Telegram app
+        │  voice / typed facts                │  voice note, /draft, /today
+        ▼                                     ▼
+ ┌──────────────────────────── FastAPI (one process, Render free) ─────────────────────────────┐
+ │                                                                                             │
+ │  Record ─► Sarvam STT ─► transcript ─► OpenAI structured extraction (schema per doc type)   │
+ │                                                     │                                       │
+ │                                    Confirm screen: every field editable, missing = red      │
+ │                                                     │                                       │
+ │      templates (legal structure) + LLM narrative slots only ─► strip_citations ─► .docx     │
+ │      app/deadlines (pure code) ─► Section 138 timeline + .ics                               │
+ │                                                                                             │
+ │  Cases (MockCaseSource for eCourts) ─► hearings ─► Notifier ─┬─► Telegram Bot API           │
+ │                                                              └─► wa.me link (WhatsApp)      │
+ │  IPC → BNS: app/data/ipc_bns.json (no LLM)                                                  │
+ │  POST /jobs/briefing, /jobs/cleanup  ◄── cron-job.org (X-Jobs-Secret)                       │
+ └─────────────────────────────────────────────┬───────────────────────────────────────────────┘
+                                               ▼
+                                   Neon Postgres (SQLModel)
+```
+
+- **No SPA:** server-rendered Jinja2 with HTMX, mobile-first.
+- **Anonymous workspaces:** each visitor is an `Advocate` row behind a signed cookie, seeded with 15 fictional cases.
+  Every query is scoped by `advocate_id`. Idle workspaces are deleted after 7 days.
+- **Free-tier friendly:** the service sleeps and its disk is temporary, so nothing runs on an in-process timer and
+  nothing is stored on disk. Scheduled work comes in through cron-job.org; documents are rebuilt on demand.
+- **Swappable services:** speech-to-text, the LLM, eCourts and the notifier sit behind small classes that tests replace
+  with fakes (`app/deps.py`).
+
+Stack: Python 3.12, FastAPI, SQLModel, Jinja2 + HTMX, python-docx, ffmpeg, Sarvam `saarika:v2.5`, OpenAI
+structured outputs, Telegram Bot API. 274 tests (`uv run pytest -q`).
+
+## Limitations
+
+- **eCourts is mocked.** Case data and next dates come from `MockCaseSource`; there is no real eCourts integration.
+- **Verify the law.** Deadline rules, templates and the IPC → BNS table were written carefully but have not been
+  reviewed by a practising advocate. Check every date and section before relying on it.
+- **Court holidays** are Sundays plus 6 national holidays; there is no state or district court calendar yet.
+- **No accounts.** Workspaces are anonymous and expire; the magic link is the only way back into one.
+- **Demo limits:** 10 transcriptions and 20 drafting runs per workspace per day, 90 s per recording.
+- **WhatsApp** is a pre-filled link the advocate taps, not the WhatsApp Business API.
+- **Free hosting:** the first request after 15 idle minutes takes ~30–60 s while Render wakes up.
 
 ## Local setup
 
 ```bash
-uv sync
-cp .env.example .env        # fill in the keys
-uv run uvicorn app.main:app --reload          # http://localhost:8000
+uv sync                                       # Python 3.12 + dependencies into .venv
+cp .env.example .env                          # fill in the OpenAI, Sarvam and Telegram keys
+uv run uvicorn app.main:app --reload          # http://localhost:8000 (SQLite by default)
 uv run python scripts/poll_telegram.py        # Telegram bot without a webhook (local only)
-uv run pytest -q
+uv run pytest -q                              # the test suite
 ```
 
-ffmpeg must be on PATH.
+ffmpeg must be on PATH. Without API keys the app still runs: cases, the briefing, IPC → BNS and typed-fact drafting
+screens work, and voice/LLM steps show a friendly error. The 2-minute demo is scripted in
+[`docs/demo-script.md`](docs/demo-script.md).
 
 ## Deploy (free tier: Render + Neon + cron-job.org)
 
