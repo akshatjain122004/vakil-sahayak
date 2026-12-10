@@ -35,6 +35,16 @@ HELP = ("वकील सहायक 🙏\n/today — आज के केस �
         "/draft s138|notice|affidavit|bail — फिर तथ्य वॉइस नोट में बोलें\n"
         "Vakil Sahayak\n/today — today's cases and upcoming deadlines\n"
         "/draft s138|notice|affidavit|bail — then speak the facts in a voice note")
+# The menu Telegram shows on "/" (registered by scripts/set_webhook.py). "en" is the default menu; Telegram
+# shows "hi" to users whose app is in Hindi. Every command here must be handled in handle_update.
+BOT_COMMANDS = {
+    "en": [("draft", "Choose the draft for your next voice note: s138, notice, affidavit, bail"),
+           ("today", "Today's cases and upcoming deadlines"),
+           ("help", "What this bot can do")],
+    "hi": [("draft", "अगले वॉइस नोट का ड्राफ्ट चुनें: s138, notice, affidavit, bail"),
+           ("today", "आज के केस और आगामी समय-सीमा"),
+           ("help", "यह बॉट क्या कर सकता है")],
+}
 PROCESSING = "सुन रहा हूँ… / Processing…"
 DRAFT_CHOICES = ("कौन-सा ड्राफ्ट? /draft s138 · /draft notice · /draft affidavit · /draft bail\n"
                  "Which draft? /draft s138, /draft notice, /draft affidavit or /draft bail")

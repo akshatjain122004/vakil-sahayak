@@ -69,6 +69,13 @@ class TelegramChannel:
             raise TelegramError(f"file download: HTTP {resp.status_code}")
         return resp.content
 
+    def set_commands(self, commands: list[tuple[str, str]], language_code: str | None = None) -> None:
+        """The menu Telegram shows when the user types "/". Without language_code it is the default menu."""
+        body: dict = {"commands": [{"command": c, "description": d} for c, d in commands]}
+        if language_code:
+            body["language_code"] = language_code
+        self.call("setMyCommands", json=body)
+
     def send(self, chat_id: int, text: str) -> None:
         self.call("sendMessage", json={"chat_id": chat_id, "text": text})
 

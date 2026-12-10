@@ -24,7 +24,7 @@ This file tracks status. **Update it at the end of every task** (see "How to upd
 | 7 | Final review & release | — | ⬜ Not started |
 
 **Next task:** Task 18 Step 5: the owner sends a real Hinglish voice note to the bot from a phone (a .docx should arrive within about a minute). Then Task 19.
-**Test suite:** 271 passing (`uv run pytest -q`), as of Task 18 (2026-12-10).
+**Test suite:** 274 passing (`uv run pytest -q`), as of Task 18 (2026-12-10).
 **Live:** https://vakil-sahayak.onrender.com (`/healthz` → `{"ok":true}`, checked 2026-12-10).
 
 Legend: ✅ complete · 🟡 in progress · ⬜ not started · ⛔ blocked
@@ -213,6 +213,7 @@ Each entry: what was decided, why, and the cost if wrong.
 | 18 | `/draft` needs a linked chat; an unknown type lists the 4 choices. The choice is stored per chat in the new `ChatDraftChoice` table for 10 minutes (the plan said "in memory") | Owner's live test: `/draft affidavit`, then a voice note, came back as an s138 form, because the in-memory choice was lost when Render restarted. The free-tier rule forbids in-process state | None; the new table is created by `create_all` at startup, so no migration |
 | 18 | Voice notes over 10 MB (Telegram's `file_size`) are refused before download | Same cap as web uploads | None |
 | 18 | Bot replies are bilingual (Hindi line, then English), like the existing bot messages | Consistency | None |
+| Owner request | Telegram "/" command menu: `/draft`, `/today`, `/help` with English (default) and Hindi descriptions, registered through `setMyCommands` by `scripts/set_webhook.py` (run 2026-12-10, live) | Owner wanted suggestions on typing "/", like Claude Code | None |
 | Owner request | UI redesign ("cause list"): stamp-paper ground, court-ink text, one red-tape accent, manila court plaques; Tiro Devanagari Hindi + Mukta; ruled rows instead of cards; draft preview as legal paper with a red margin. New `tt()` for short inline words without the English gloss. Home heading reads "Today's cause list" | Owner asked for a more distinctive, better-looking frontend | None; all text strings the tests pin are unchanged except that heading |
 | 10+ | Devanagari facts with different digits from the original are dropped. Identifiers (cheque no., FIR no., sections, phone) are never converted | An LLM must not change house numbers or identifiers | None |
 | 10+ | The writer gets display-formatted facts (DD.MM.YYYY, ₹2,50,000) and a per-doc-type voice (notices: "you" / "my client", never complainant/accused) | The narrative used ISO dates and complaint terms inside a notice | None |

@@ -120,3 +120,12 @@ def test_telegram_download_failure_raises_without_token():
     with pytest.raises(TelegramError) as e:
         TelegramChannel("TOK", httpx.Client()).download("F1")
     assert "TOK" not in str(e.value)
+
+
+@respx.mock
+def test_telegram_set_commands_posts_menu_per_language():
+    route = respx.post(f"{API}/setMyCommands").mock(return_value=httpx.Response(200, json={"ok": True}))
+    TelegramChannel("TOK", httpx.Client()).set_commands([("today", "Today's cases")], language_code="hi")
+    import json
+    assert json.loads(route.calls[0].request.content) == {
+        "commands": [{"command": "today", "description": "Today's cases"}], "language_code": "hi"}

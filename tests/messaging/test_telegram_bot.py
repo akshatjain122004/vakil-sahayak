@@ -289,3 +289,22 @@ def test_draft_choice_expires_after_ten_minutes(session, linked, vdeps, vtg):
 def test_draft_command_with_unknown_type_lists_choices(session, linked, vdeps, vtg):
     handle_update(_msg("/draft will"), session, vdeps)
     assert "s138" in vtg.sent[-1][1] and "bail" in vtg.sent[-1][1]
+
+
+# ---- the "/" command menu ------------------------------------------------------------------------------
+
+def test_command_menu_lists_draft_today_help_in_both_languages():
+    for lang in ("en", "hi"):
+        menu = telegram_bot.BOT_COMMANDS[lang]
+        assert [c for c, _ in menu] == ["draft", "today", "help"]
+        assert all(0 < len(d) <= 256 for _, d in menu)
+
+
+def test_every_menu_command_gets_its_own_answer(session, linked, vdeps, vtg):
+    """A menu entry the bot doesn't understand would just print the help text."""
+    handle_update(_msg("/draft"), session, vdeps)
+    assert vtg.sent[-1][1] == telegram_bot.DRAFT_CHOICES
+    handle_update(_msg("/today"), session, vdeps)
+    assert "4 cases" in vtg.sent[-1][1]
+    handle_update(_msg("/help"), session, vdeps)
+    assert vtg.sent[-1][1] == telegram_bot.HELP

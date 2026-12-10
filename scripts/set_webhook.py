@@ -1,4 +1,5 @@
-"""Point the Telegram bot at the deployed app's webhook, then print getWebhookInfo.
+"""Point the Telegram bot at the deployed app's webhook, register the "/" command menu, then print
+getWebhookInfo.
 
     uv run python scripts/set_webhook.py                 # uses PUBLIC_BASE_URL from .env
     uv run python scripts/set_webhook.py https://<app>.onrender.com
@@ -17,6 +18,7 @@ import httpx  # noqa: E402
 
 from app.config import get_settings  # noqa: E402
 from app.messaging.notifier import TelegramChannel  # noqa: E402
+from app.messaging.telegram_bot import BOT_COMMANDS  # noqa: E402
 
 logging.getLogger("httpx").setLevel(logging.WARNING)  # request URLs carry the bot token
 
@@ -32,6 +34,9 @@ def main() -> None:
     tg.call("setWebhook", json={"url": f"{base}/telegram/webhook",
                                 "secret_token": settings.telegram_webhook_secret,
                                 "allowed_updates": ["message"], "drop_pending_updates": True})
+    tg.set_commands(BOT_COMMANDS["en"])
+    tg.set_commands(BOT_COMMANDS["hi"], language_code="hi")
+    print("command menu:", ", ".join(f"/{c}" for c, _ in BOT_COMMANDS["en"]))
     info = tg.call("getWebhookInfo")["result"]
     print(json.dumps({k: info.get(k) for k in ("url", "pending_update_count", "last_error_message",
                                                "last_error_date", "allowed_updates")}, indent=2))
