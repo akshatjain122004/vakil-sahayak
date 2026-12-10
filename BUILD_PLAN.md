@@ -146,15 +146,13 @@ A fresh reviewer read `f56412c..0136fca` (123 files). Verdict: **merge after fix
 | # | Finding | Fix | Status |
 |---|---|---|---|
 | R1 | An amount (or age, demand days, FIR year) of 0 or less gave a 500 after quota was charged (`amount_in_words` raises) | `validate_facts` returns an `invalid` issue for these fields when ≤ 0 | ✅ 2026-12-10 |
-| R2 | `.ics` UIDs were the same for every s138 draft created on one day, so importing a second file replaced the first matter's events | ⬜ | ⬜ |
+| R2 | `.ics` UIDs were the same for every s138 draft created on one day, so importing a second file replaced the first matter's events | UID is now `{key}-{due}-d{draft_id}@vakilsahayak`; `DTSTAMP` is the download time | ✅ 2026-12-10 |
 | R3 | `strip_citations` kept "Arnesh Kumar's case", "2014 Cr.L.J. 123", "Hon'ble Supreme Court has held…" and Hindi equivalents | ⬜ | ⬜ |
 | R4 | A workspace used only through Telegram was deleted after 7 days (`last_seen_at` never updated by the bot) | ⬜ | ⬜ |
 | R5 | Every cookieless GET created a seeded workspace (31 rows) with no limit | ⬜ | ⬜ |
 | R6 | Audio with no duration header was decoded whole into memory before the 90 s check (a 10 MB webm is about 400 MB of WAV, which means OOM on Render), and a header could understate the length | ⬜ | ⬜ |
 
-#### Deferred minors
-
-⬜ Filled in once the Important fixes are done.
+Minor findings go under **Deferred minors** below.
 
 ## Future (after Phase 7) — Section finder 💡
 
@@ -251,6 +249,7 @@ Each entry: what was decided, why, and the cost if wrong.
 | 12 | IPC 366 left out | The source's subject text for 366 → BNS 87 doesn't fit the section, so the row is suspect | One fewer section (63 remain) |
 | 12 | `ipc_title` = `bns_title` = the table's Subject column | The table gives one subject per row | IPC headings that BNS reworded show the BNS wording |
 | 10 | Affidavit says "S/o / D/o / W/o" (Hindi "पुत्र / पुत्री / पत्नी") | The facts have no gender field; the advocate strikes out what doesn't apply | One more edit for the advocate |
+| P7 | `.ics` UID includes the draft id (the plan fixed `{key}-{due}@vakilsahayak`) and `DTSTAMP` is the download time | Two s138 drafts made on one day had the same UIDs, so a calendar import overwrote the other matter's deadlines | Calendars that imported an old file keep those events as separate entries |
 
 ## Deferred minors
 

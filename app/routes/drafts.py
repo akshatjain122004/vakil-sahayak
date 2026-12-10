@@ -7,6 +7,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from sqlmodel import Session, select
 from starlette.concurrency import run_in_threadpool
 
+from app.clock import utcnow
 from app.config import Settings, get_settings
 from app.db import get_session
 from app.deadlines.ics import timeline_to_ics
@@ -218,5 +219,5 @@ def download_ics(draft_id: int, advocate: Advocate = Depends(get_workspace),
         raise HTTPException(404, "No timeline for this draft")
     case = session.get(Case, draft.case_id) if draft.case_id else None
     title = case.title if case else f"Draft {draft.id}"
-    return Response(timeline_to_ics(title, timeline.items), media_type="text/calendar; charset=utf-8",
+    return Response(timeline_to_ics(title, timeline.items, draft_id=draft.id, stamp=utcnow()), media_type="text/calendar; charset=utf-8",
                     headers={"Content-Disposition": f'attachment; filename="s138_deadlines_{draft.id}.ics"'})
