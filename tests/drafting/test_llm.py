@@ -116,3 +116,35 @@ def test_refusal_or_empty_parse_becomes_llm_unavailable():
     stub = StubOpenAI(parsed=None)
     with pytest.raises(LLMUnavailable):
         FactExtractor(stub, "m").extract("s138_notice", "x", date(2026, 12, 9))
+
+
+def test_writer_hindi_prompt_gives_amount_in_hindi_words():
+    stub = StubOpenAI(parsed=lambda cls: _hindi(cls))
+    NarrativeWriter(stub, "m").write("s138_notice", "hi", S138)
+    prompt = _prompt_text(stub.calls[0])
+    assert "₹2,50,000 (दो लाख पचास हज़ार रुपये मात्र)" in prompt
+    assert "Two Lakh Fifty Thousand" not in prompt
+
+
+def test_writer_english_prompt_keeps_amount_in_english_words():
+    stub = StubOpenAI(parsed=lambda cls: cls(liability_paragraph="That it was a loan."))
+    NarrativeWriter(stub, "m").write("s138_notice", "en", S138)
+    assert "₹2,50,000 (Two Lakh Fifty Thousand Rupees Only)" in _prompt_text(stub.calls[0])
+
+
+def test_writer_hindi_replaces_english_amount_words_that_slip_through():
+    """Seen live: the Hindi notice said "₹2,50,000 (Two Lakh Fifty Thousand Rupees Only)"."""
+    def make(cls):
+        out = _hindi(cls)
+        out.liability_paragraph = "यह कि राशि ₹2,50,000 (Two Lakh Fifty Thousand Rupees Only) उधार दी गई।"
+        return out
+    out = NarrativeWriter(StubOpenAI(parsed=make), "m").write("s138_notice", "hi", S138)
+    assert out["liability_paragraph"] == "यह कि राशि ₹2,50,000 (दो लाख पचास हज़ार रुपये मात्र) उधार दी गई।"
+
+
+def test_extractor_prompt_turns_spoken_numbers_into_digits():
+    """Seen live: "Forty Five, Sector Eleven, Hiran Magri" went into the drawer's address."""
+    stub = StubOpenAI(parsed=S138)
+    FactExtractor(stub, "m").extract("s138_notice", "x", date(2026, 12, 9))
+    prompt = _prompt_text(stub.calls[0])
+    assert "Forty Five, Sector Eleven" in prompt and "45, Sector 11" in prompt

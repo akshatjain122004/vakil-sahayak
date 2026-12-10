@@ -24,7 +24,7 @@ This file tracks status. **Update it at the end of every task** (see "How to upd
 | 7 | Final review & release | — | ⬜ Not started |
 
 **Next task:** Task 19 Step 2: the owner runs the real-phone checklist; then Phase 7 (whole-branch review).
-**Test suite:** 274 passing (`uv run pytest -q`), as of Task 18 (2026-12-10).
+**Test suite:** 278 passing (`uv run pytest -q`), as of Task 18 (2026-12-10).
 **Live:** https://vakil-sahayak.onrender.com (`/healthz` → `{"ok":true}`, checked 2026-12-10).
 
 Legend: ✅ complete · 🟡 in progress · ⬜ not started · ⛔ blocked
@@ -216,6 +216,8 @@ Each entry: what was decided, why, and the cost if wrong.
 | Owner request | Telegram "/" command menu: `/draft`, `/today`, `/help` with English (default) and Hindi descriptions, registered through `setMyCommands` by `scripts/set_webhook.py` (run 2026-12-10, live) | Owner wanted suggestions on typing "/", like Claude Code | None |
 | 19 | The demo dictation extends the spec's Rathore transcript (same names, amount, dates) so only the drawer's address is missing | The spec's version leaves 5 required fields empty, too many to type on camera | None |
 | 19 | README screenshots are taken from a local server with fictional seed data (headless Chromium, 390 px wide); no draft-result screenshot, since that needs paid API calls | Cheap and reproducible | The README lacks a picture of the finished draft until the owner adds one |
+| 19 (phone checklist) | Hindi drafts got the amount in **English** words ("₹2,50,000 (Two Lakh Fifty Thousand Rupees Only)") inside the Hindi narrative, in the s138 and legal notices. The writer now gets amount words in the draft's language, and any English amount words left in a Hindi narrative are replaced in code | `_display_facts` always used English words and the prompt says to copy amounts exactly | None; real OpenAI check gives "₹2,50,000 (दो लाख पचास हज़ार रुपये मात्र)" |
+| 19 (phone checklist) | The extraction prompt now writes numbers inside addresses and identifiers as digits ("Forty Five, Sector Eleven" → "45, Sector 11") | Sarvam transcribed "45" as "forty five", and the extractor kept the words, so both languages showed "Forty Five" | Drafts made before this fix keep their stored facts and cached narrative; make a new draft |
 | Owner request | UI redesign ("cause list"): stamp-paper ground, court-ink text, one red-tape accent, manila court plaques; Tiro Devanagari Hindi + Mukta; ruled rows instead of cards; draft preview as legal paper with a red margin. New `tt()` for short inline words without the English gloss. Home heading reads "Today's cause list" | Owner asked for a more distinctive, better-looking frontend | None; all text strings the tests pin are unchanged except that heading |
 | 10+ | Devanagari facts with different digits from the original are dropped. Identifiers (cheque no., FIR no., sections, phone) are never converted | An LLM must not change house numbers or identifiers | None |
 | 10+ | The writer gets display-formatted facts (DD.MM.YYYY, ₹2,50,000) and a per-doc-type voice (notices: "you" / "my client", never complainant/accused) | The narrative used ISO dates and complaint terms inside a notice | None |

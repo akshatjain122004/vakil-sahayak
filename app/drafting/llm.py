@@ -74,6 +74,8 @@ Rules:
 - Convert spoken amounts to an integer number of rupees: "dhai lakh" / "ढाई लाख" / "2.5 lakh" -> 250000.
 - Dates as ISO YYYY-MM-DD. Today is {today}. A date spoken without a year is the most recent such date on or before today.
 - Write names and addresses in Latin script, as spoken.
+- Numbers inside addresses and identifiers are written in digits, even when spoken as words in English or Hindi:
+  "Forty Five, Sector Eleven, Hiran Magri" -> "45, Sector 11, Hiran Magri"; "paintalis number" -> "45".
 - Do not add legal sections, case law or commentary.
 Fields: {fields}"""
 
@@ -144,14 +146,15 @@ def _same_digits(a: str, b: str) -> bool:
            [d.translate(_DEVANAGARI_DIGITS) for d in _DIGITS.findall(b)]
 
 
-def _display_facts(facts: BaseModel) -> dict:
-    """Facts as the document shows them: dates DD.MM.YYYY, amounts in figures and words."""
+def _display_facts(facts: BaseModel, lang: str) -> dict:
+    """Facts as the document shows them: dates DD.MM.YYYY, amounts in figures and in words of the draft's language
+    (the writer copies amounts exactly, so English words would end up inside a Hindi draft)."""
     out = {}
     for name, value in facts.model_dump(exclude_none=True).items():
         if isinstance(value, date):
             value = value.strftime("%d.%m.%Y")
         elif name == "amount":
-            value = f"{format_inr(value)} ({amount_in_words(value, 'en')})"
+            value = f"{format_inr(value)} ({amount_in_words(value, lang)})"
         out[name] = value
     return out
 
@@ -178,9 +181,13 @@ class NarrativeWriter:
             slots="\n".join(f"- {s}: {_SLOT_HELP.get(s, s)}" for s in dt.narrative_slots),
             facts_hi_rule=_FACTS_HI_RULE if hindi else "",
         )
-        user = "Facts (JSON):\n" + json.dumps(_display_facts(facts), ensure_ascii=False)
+        user = "Facts (JSON):\n" + json.dumps(_display_facts(facts, lang), ensure_ascii=False)
         parsed = _parse(self.client, self.model, system, user, slots_model)
         out: dict = {s: strip_citations(getattr(parsed, s)) for s in dt.narrative_slots}
+        amount = getattr(facts, "amount", None)
+        if hindi and amount:  # English amount words must never stay inside a Hindi draft
+            en_words, hi_words = amount_in_words(amount, "en"), amount_in_words(amount, "hi")
+            out = {s: re.sub(re.escape(en_words), hi_words, text, flags=re.IGNORECASE) for s, text in out.items()}
         if hindi:
             out["_facts"] = {}
             for name, value in parsed.facts_hi.model_dump().items():
