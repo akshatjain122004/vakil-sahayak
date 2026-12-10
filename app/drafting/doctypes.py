@@ -158,6 +158,10 @@ def _empty(v: object) -> bool:
     return v is None or (isinstance(v, str) and not v.strip())
 
 
+# Numbers that make no sense at zero or below (amount_in_words also refuses them).
+_POSITIVE = {"amount", "age", "demand_days", "fir_year"}
+
+
 def validate_facts(doc_type: str, facts: BaseModel, today: date) -> list[FactIssue]:
     dt = DOC_TYPES[doc_type]
     issues: list[FactIssue] = []
@@ -170,6 +174,10 @@ def validate_facts(doc_type: str, facts: BaseModel, today: date) -> list[FactIss
         if isinstance(v, date) and v > today:
             issues.append(FactIssue(name, "future_date", "Date is in the future — please check",
                                     "तिथि भविष्य की है — कृपया जाँचें"))
+        if name in _POSITIVE and v is not None and v <= 0:
+            en, hi = FIELD_LABELS.get(name, (name, name))
+            issues.append(FactIssue(name, "invalid", f"{en} must be more than zero",
+                                    f"{hi} शून्य से अधिक होनी चाहिए"))
     if doc_type == "s138_notice":
         memo = getattr(facts, "memo_date")
         for name in ("cheque_date", "presentation_date"):

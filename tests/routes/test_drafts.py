@@ -92,6 +92,15 @@ def test_confirm_with_invalid_number_shows_error(client, fakes):
     assert 'value="dhai lakh"' in r.text  # what was typed is kept
 
 
+@pytest.mark.parametrize("amount", ["0", "-5000"])
+def test_confirm_with_zero_or_negative_amount_shows_error(client, fakes, session, amount):
+    draft_id = _new_draft(client)
+    r = client.post(f"/drafts/{draft_id}/confirm", data=_form(amount=amount), follow_redirects=False)
+    assert r.status_code == 200
+    assert fakes["writer"].calls == []  # no LLM call, so no quota charged
+    assert session.get(Draft, draft_id).status != "confirmed"
+
+
 def test_result_page_shows_label_timeline_and_links(client, fakes):
     draft_id = _confirmed_draft(client)
     r = client.get(f"/drafts/{draft_id}")

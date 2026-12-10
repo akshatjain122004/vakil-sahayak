@@ -21,7 +21,7 @@ This file tracks status. **Update it at the end of every task** (see "How to upd
 | 4 | Messaging & scheduled jobs | 13–15 | ✅ Complete |
 | 5 | Hardening & deployment | 16–17 | ✅ Complete |
 | 6 | Telegram voice & launch | 18–19 | ✅ Complete |
-| 7 | Final review & release | — | ⬜ Not started |
+| 7 | Final review & release | — | 🟡 In progress |
 
 **Next task:** Phase 7: whole-branch code review by a fresh reviewer.
 **Test suite:** 278 passing (`uv run pytest -q`), as of Task 18 (2026-12-10).
@@ -130,7 +130,7 @@ A task is complete only when **all** of these are true:
 | 18 | Telegram voice → draft | `/draft <type>` (10-minute memory, default s138). Voice/audio → quota → transcribe → extract. If complete, sends the .docx with the review caption and the timeline. If incomplete, sends a `/w/{token}?next=/drafts/{id}/confirm` link. Unlinked chats are ignored. Quota and audio errors get friendly replies. | ✅ 2026-12-10 (live: owner sent real Hinglish voice notes from a phone; `/draft affidavit` and `/draft s138` both returned a .docx; `/draft` choice moved to the database after the first live test; `/` command menu added) |
 | 19 | E2E on real phones, README, demo script | Full suite green. The real-phone checklist passes (4 doc types, WhatsApp link, Telegram briefing, mapper, reset). `docs/demo-script.md` (2-minute shot list). README: what it is, live URL, architecture, local setup, safety design, limitations. || ✅ 2026-12-10 (README, `docs/demo-script.md`, 4 screenshots. Owner's phone checklist on the live site: all 4 doc types in Hindi and English, WhatsApp client update, Telegram briefing, IPC → BNS, reset all pass. It found one bug (English amount words and spoken address numbers in Hindi drafts), fixed in 46fc786. Checked on Android only; iPhone Safari not tested) |
 
-## Phase 7 — Final review & release ⬜
+## Phase 7 — Final review & release 🟡
 
 **Exit criteria:**
 - [ ] A whole-branch code review by a fresh reviewer, covering the detailed plan's "Review Focus" section.
@@ -138,6 +138,23 @@ A task is complete only when **all** of these are true:
 - [ ] Minor findings recorded below under "Deferred minors".
 - [ ] `feat/mvp` merged into `main` (only with the owner's approval), deployed, and the demo video recorded.
 - [ ] Stretch, only if time remains: CrPC→BNSS and Evidence Act→BSA tables.
+
+### Whole-branch review (2026-12-10)
+
+A fresh reviewer read `f56412c..0136fca` (123 files). Verdict: **merge after fixes**. No Critical findings; every safety invariant holds. Six Important findings, each fixed test-first:
+
+| # | Finding | Fix | Status |
+|---|---|---|---|
+| R1 | An amount (or age, demand days, FIR year) of 0 or less gave a 500 after quota was charged (`amount_in_words` raises) | `validate_facts` returns an `invalid` issue for these fields when ≤ 0 | ✅ 2026-12-10 |
+| R2 | `.ics` UIDs were the same for every s138 draft created on one day, so importing a second file replaced the first matter's events | ⬜ | ⬜ |
+| R3 | `strip_citations` kept "Arnesh Kumar's case", "2014 Cr.L.J. 123", "Hon'ble Supreme Court has held…" and Hindi equivalents | ⬜ | ⬜ |
+| R4 | A workspace used only through Telegram was deleted after 7 days (`last_seen_at` never updated by the bot) | ⬜ | ⬜ |
+| R5 | Every cookieless GET created a seeded workspace (31 rows) with no limit | ⬜ | ⬜ |
+| R6 | Audio with no duration header was decoded whole into memory before the 90 s check (a 10 MB webm is about 400 MB of WAV, which means OOM on Render), and a header could understate the length | ⬜ | ⬜ |
+
+#### Deferred minors
+
+⬜ Filled in once the Important fixes are done.
 
 ## Future (after Phase 7) — Section finder 💡
 

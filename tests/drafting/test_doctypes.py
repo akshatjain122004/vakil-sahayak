@@ -73,3 +73,22 @@ def test_registry_keys_and_slots():
     assert not DOC_TYPES["affidavit"].has_s138_timeline
     assert "client_phone" not in DOC_TYPES["bail_application"].required
     assert "drawer_address" in DOC_TYPES["s138_notice"].required
+
+
+@pytest.mark.parametrize("amount", [0, -5000])
+def test_amount_zero_or_negative_is_invalid(amount):
+    issues = validate_facts("s138_notice", complete_s138(amount=amount), TODAY)
+    assert [(i.field, i.code) for i in issues] == [("amount", "invalid")]
+    assert issues[0].message_en and issues[0].message_hi
+
+
+def test_age_and_demand_days_must_be_positive():
+    from app.drafting.doctypes import LegalNoticeFacts
+    from tests.drafting.sample_facts import AFFIDAVIT, LEGAL_NOTICE
+
+    affidavit = AFFIDAVIT.model_copy(update={"age": 0})
+    assert ("age", "invalid") in [(i.field, i.code) for i in validate_facts("affidavit", affidavit, TODAY)]
+    notice = LEGAL_NOTICE.model_copy(update={"demand_days": -1})
+    assert ("demand_days", "invalid") in [(i.field, i.code)
+                                          for i in validate_facts("legal_notice", notice, TODAY)]
+    assert isinstance(notice, LegalNoticeFacts)
