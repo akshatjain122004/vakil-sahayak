@@ -149,7 +149,7 @@ A fresh reviewer read `f56412c..0136fca` (123 files). Verdict: **merge after fix
 | R2 | `.ics` UIDs were the same for every s138 draft created on one day, so importing a second file replaced the first matter's events | UID is now `{key}-{due}-d{draft_id}@vakilsahayak`; `DTSTAMP` is the download time | ✅ 2026-12-10 |
 | R3 | `strip_citations` kept "Arnesh Kumar's case", "2014 Cr.L.J. 123", "Hon'ble Supreme Court has held…" and Hindi equivalents | Also strips sentences naming the Supreme/High/Apex Court, "precedent", "laid down", "held that", "ruling", "<Name>'s case" (not Applicant/Accused/Prosecution…), more law reports (Cr.L.J., ILR, JT, DLT, RCR, MPLJ) and Hindi सर्वोच्च/उच्च/उच्चतम न्यायालय, न्याय दृष्टांत, विधि व्यवस्था, प्रतिपादित, अभिनिर्धारित, नज़ीर. Tests pin ordinary grounds that must stay ("held in custody", "this Hon'ble Court", "प्रार्थी के मामले में", "निर्णय तक") | ✅ 2026-12-10 |
 | R4 | A workspace used only through Telegram was deleted after 7 days (`last_seen_at` never updated by the bot) | `handle_update` updates `last_seen_at` for any message from a linked chat (`_touch`) | ✅ 2026-12-10 |
-| R5 | Every cookieless GET created a seeded workspace (31 rows) with no limit | ⬜ | ⬜ |
+| R5 | Every cookieless GET created a seeded workspace (31 rows) with no limit | At most `WS_NEW_PER_HOUR` (default 20) new workspaces per `client_ip` per hour; past that a cookieless visit gets a bilingual 429 page and creates nothing. Visitors with a cookie are never limited | ✅ 2026-12-10 |
 | R6 | Audio with no duration header was decoded whole into memory before the 90 s check (a 10 MB webm is about 400 MB of WAV, which means OOM on Render), and a header could understate the length | ⬜ | ⬜ |
 
 Minor findings go under **Deferred minors** below.
@@ -251,6 +251,7 @@ Each entry: what was decided, why, and the cost if wrong.
 | 10 | Affidavit says "S/o / D/o / W/o" (Hindi "पुत्र / पुत्री / पत्नी") | The facts have no gender field; the advocate strikes out what doesn't apply | One more edit for the advocate |
 | P7 | `.ics` UID includes the draft id (the plan fixed `{key}-{due}@vakilsahayak`) and `DTSTAMP` is the download time | Two s138 drafts made on one day had the same UIDs, so a calendar import overwrote the other matter's deadlines | Calendars that imported an old file keep those events as separate entries |
 | P7 | Any message from a linked Telegram chat updates the workspace's `last_seen_at` (Task 15 had ruled that only web visits count) | The spec says "untouched for 7 days", and the bot is the voice-first channel; Telegram-only advocates lost their workspace without warning | Receiving the 7 am briefing alone still doesn't count, so a linked advocate who never writes to the bot is cleaned up after 7 days |
+| P7 | New workspaces limited to 20 per IP per hour (in-memory `RateLimiter` with a 1 h window, like the drafting limiter) | Crawlers and link-preview bots could fill Neon's free storage | Advocates sharing one office or court Wi-Fi IP: the 21st new visitor in an hour waits; existing visitors are unaffected |
 
 ## Deferred minors
 

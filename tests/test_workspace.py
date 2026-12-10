@@ -96,3 +96,32 @@ def test_magic_link_ignores_unsafe_next(client, session, nxt):
     adv = session.exec(select(Advocate)).one()
     r = client.get(f"/w/{adv.token}", params={"next": nxt}, follow_redirects=False)
     assert r.headers["location"] == "/"
+
+
+def _advocates(session) -> int:
+    session.expire_all()
+    return len(session.exec(select(Advocate)).all())
+
+
+def test_new_workspaces_are_limited_per_ip(client, session, settings):
+    """Crawlers and link previews must not fill the database: each cookieless visit seeds 31 rows."""
+    settings.ws_new_per_hour = 3
+    ip = {"CF-Connecting-IP": "203.0.113.7"}
+    for _ in range(3):
+        client.cookies.clear()
+        assert client.get("/", headers=ip).status_code == 200
+    client.cookies.clear()
+    r = client.get("/", headers=ip)
+    assert r.status_code == 429 and "Too many" in r.text
+    assert _advocates(session) == 3
+    client.cookies.clear()
+    assert client.get("/", headers={"CF-Connecting-IP": "203.0.113.8"}).status_code == 200  # other IP
+
+
+def test_existing_workspace_is_not_limited(client, session, settings):
+    settings.ws_new_per_hour = 1
+    ip = {"CF-Connecting-IP": "203.0.113.9"}
+    assert client.get("/", headers=ip).status_code == 200
+    for _ in range(5):
+        assert client.get("/", headers=ip).status_code == 200  # cookie kept, nothing new created
+    assert _advocates(session) == 1

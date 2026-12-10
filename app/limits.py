@@ -83,13 +83,14 @@ class RateLimiter:
         self._hits: dict[str, deque[float]] = {}
         self._lock = Lock()
 
-    def allow(self, key: str, now: float | None = None) -> bool:
+    def allow(self, key: str, now: float | None = None, limit: int | None = None) -> bool:
         now = time.monotonic() if now is None else now
+        limit = self.per_minute if limit is None else limit
         with self._lock:
             hits = self._hits.setdefault(key, deque())
             while hits and hits[0] <= now - self.window:
                 hits.popleft()
-            if len(hits) >= self.per_minute:
+            if len(hits) >= limit:
                 return False
             hits.append(now)
             if len(self._hits) > 10_000:  # drop idle keys so memory stays bounded
@@ -103,6 +104,16 @@ TOO_MANY_HTML = """<!DOCTYPE html><html lang="hi"><head><meta charset="utf-8">
 <p class="alert" role="alert">बहुत अधिक अनुरोध — कृपया एक मिनट रुककर फिर प्रयास करें।<br>
 Too many requests — please wait a minute and try again.</p>
 <a class="link" href="/">← डैशबोर्ड / Dashboard</a></main></body></html>"""
+
+
+class TooManyWorkspaces(Exception):
+    """Too many new workspaces from one IP in the last hour."""
+
+
+TOO_MANY_WORKSPACES_HTML = TOO_MANY_HTML.replace(
+    "बहुत अधिक अनुरोध — कृपया एक मिनट रुककर फिर प्रयास करें।<br>\nToo many requests — please wait a minute and try again.",
+    "आपके नेटवर्क से बहुत अधिक नए डेमो बने — कृपया थोड़ी देर बाद फिर प्रयास करें।<br>\n"
+    "Too many new demo workspaces from your network — please try again later.")
 
 
 def rate_limit_middleware(limiter: RateLimiter):

@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     global_daily_cap: int = 300
     ws_daily_stt: int = 10
     ws_daily_llm: int = 20
+    ws_new_per_hour: int = 20  # new workspaces per IP per hour (each seeds 31 rows)
     max_audio_seconds: int = 90
     assumed_transit_days: int = 7
     cookie_secure: bool = False

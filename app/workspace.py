@@ -11,6 +11,7 @@ from app.clock import IST, utcnow
 from app.config import Settings, get_settings
 from app.db import get_session
 from app.deps import get_case_source, get_today
+from app.limits import TooManyWorkspaces, client_ip
 from app.models import Advocate, BriefingLog, Case, Client, Deadline, Draft, Hearing, Usage
 
 COOKIE_NAME = "vs_ws"
@@ -77,6 +78,12 @@ def _issue_cookie(request: Request, advocate: Advocate, settings: Settings) -> N
     request.state.ws_cookie = _signer(settings).sign(advocate.token).decode()
 
 
+def _check_new_workspace_allowed(request: Request, settings: Settings) -> None:
+    limiter = getattr(request.app.state, "workspace_limiter", None)
+    if limiter is not None and not limiter.allow(client_ip(request), limit=settings.ws_new_per_hour):
+        raise TooManyWorkspaces()
+
+
 def get_workspace(
     request: Request,
     session: Session = Depends(get_session),
@@ -93,6 +100,7 @@ def get_workspace(
         except BadSignature:
             advocate = None
     if advocate is None:
+        _check_new_workspace_allowed(request, settings)
         advocate = create_workspace(session, source, today)
         _issue_cookie(request, advocate, settings)
     advocate.last_seen_at = utcnow()

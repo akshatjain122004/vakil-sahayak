@@ -27,6 +27,14 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
     from app.limits import RateLimiter, rate_limit_middleware
     app.state.rate_limiter = RateLimiter(per_minute=30)
     app.middleware("http")(rate_limit_middleware(app.state.rate_limiter))
+    app.state.workspace_limiter = RateLimiter(per_minute=settings.ws_new_per_hour, window=3600)
+
+    from fastapi.responses import HTMLResponse
+    from app.limits import TOO_MANY_WORKSPACES_HTML, TooManyWorkspaces
+
+    @app.exception_handler(TooManyWorkspaces)
+    async def too_many_workspaces(_request, _exc):
+        return HTMLResponse(TOO_MANY_WORKSPACES_HTML, status_code=429)
 
     @app.middleware("http")
     async def workspace_cookie(request, call_next):
