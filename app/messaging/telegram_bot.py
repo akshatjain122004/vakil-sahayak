@@ -1,21 +1,20 @@
 """Telegram bot: linking (/start adv_… / cli_…), /today, /draft and voice note → draft, help.
 Runs from the webhook or the local poller."""
 import logging
-import time
 from dataclasses import dataclass
-from datetime import date
+from datetime import UTC, date, timedelta
 from typing import Any
 
 from sqlmodel import Session, select
 
-from app.clock import today_ist
+from app.clock import today_ist, utcnow
 from app.config import Settings, get_settings
 from app.drafting.doctypes import DOC_TYPES
 from app.drafting.llm import LLMUnavailable
 from app.drafting.render import fmt_date, review_label
 from app.limits import LIMIT_MESSAGE, QuotaExceeded, consume_quota
 from app.messaging.notifier import Notifier, TelegramChannel, TelegramError
-from app.models import Advocate, Client, Draft
+from app.models import Advocate, ChatDraftChoice, Client, Draft
 from app.services import drafts as svc
 from app.services.briefing import build_briefing
 from app.stt.audio import AudioError, AudioTooLong
@@ -49,26 +48,20 @@ LLM_DOWN = ("ड्राफ्ट सेवा अभी उपलब्ध न
 INCOMPLETE = ("कुछ जानकारी अधूरी है:\n{hi}\nयहाँ पूरा करें: {link}\n"
               "Some details are missing:\n{en}\nComplete them here: {link}")
 
-DRAFT_TTL_SECONDS = 600
+DRAFT_TTL = timedelta(minutes=10)
 MAX_VOICE_BYTES = 10 * 1024 * 1024
 _ALIASES = {"s138": "s138_notice", "notice": "legal_notice", "affidavit": "affidavit", "bail": "bail_application"}
-# chat id → (doc type, chosen at). In memory only: a restart forgets it and the default applies.
-_draft_types: dict[int, tuple[str, float]] = {}
 
 
-def _now() -> float:
-    return time.monotonic()
-
-
-def reset_draft_types() -> None:
-    _draft_types.clear()
-
-
-def _pick(chat_id: int) -> str:
-    chosen = _draft_types.get(chat_id)
-    if chosen and _now() - chosen[1] <= DRAFT_TTL_SECONDS:
-        return chosen[0]
-    _draft_types.pop(chat_id, None)
+def _pick(session: Session, chat_id: int) -> str:
+    """The /draft choice if made in the last 10 minutes, else the s138 notice. Stored in the database because
+    the free Render service restarts and sleeps."""
+    choice = session.get(ChatDraftChoice, chat_id)
+    if choice is None:
+        return "s138_notice"
+    chosen_at = choice.chosen_at if choice.chosen_at.tzinfo else choice.chosen_at.replace(tzinfo=UTC)
+    if utcnow() - chosen_at <= DRAFT_TTL:
+        return choice.doc_type
     return "s138_notice"
 
 
@@ -153,7 +146,7 @@ def _voice_to_draft(session: Session, deps: BotDeps, chat_id: int, media: dict) 
         return
     settings = deps.settings or get_settings()
     today = deps.today or today_ist()
-    doc_type = _pick(chat_id)
+    doc_type = _pick(session, chat_id)
     _reply(deps, chat_id, PROCESSING)
     if (media.get("file_size") or 0) > MAX_VOICE_BYTES:
         _reply(deps, chat_id, _both(TOO_LARGE))
@@ -206,12 +199,15 @@ def _voice_to_draft(session: Session, deps: BotDeps, chat_id: int, media: dict) 
         _reply(deps, chat_id, text)
 
 
-def _set_draft_type(deps: BotDeps, chat_id: int, arg: str) -> None:
+def _set_draft_type(session: Session, deps: BotDeps, chat_id: int, arg: str) -> None:
     doc_type = _ALIASES.get(arg.lower().strip())
     if doc_type is None:
         _reply(deps, chat_id, DRAFT_CHOICES)
         return
-    _draft_types[chat_id] = (doc_type, _now())
+    choice = session.get(ChatDraftChoice, chat_id) or ChatDraftChoice(chat_id=chat_id, doc_type=doc_type)
+    choice.doc_type, choice.chosen_at = doc_type, utcnow()
+    session.add(choice)
+    session.commit()
     dt = DOC_TYPES[doc_type]
     _reply(deps, chat_id, DRAFT_SET.format(hi=dt.label_hi, en=dt.label_en))
 
@@ -240,7 +236,7 @@ def handle_update(update: dict, session: Session, deps: BotDeps) -> None:
         if _linked(session, chat_id) is None:
             _reply(deps, chat_id, NOT_LINKED)
         else:
-            _set_draft_type(deps, chat_id, arg)
+            _set_draft_type(session, deps, chat_id, arg)
     elif cmd == "/today":
         adv = _linked(session, chat_id)
         if adv is None:

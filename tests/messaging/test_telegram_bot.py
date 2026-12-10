@@ -130,10 +130,13 @@ def test_webhook_disabled_when_secret_unset(client, hooked, tg, settings):
 
 # ---- Task 18: voice note → draft ------------------------------------------------------------------------
 
+import importlib  # noqa: E402
+from datetime import timedelta  # noqa: E402
+
 from app.drafting.llm import LLMUnavailable  # noqa: E402
 from app.drafting.render import REVIEW_LABEL_EN  # noqa: E402
 from app.messaging import telegram_bot  # noqa: E402
-from app.models import Draft  # noqa: E402
+from app.models import ChatDraftChoice, Draft  # noqa: E402
 from app.stt.audio import AudioTooLong  # noqa: E402
 from app.stt.sarvam import TranscriptionFailed  # noqa: E402
 from tests.drafting.fakes import FakeExtractor, FakeTranscriber, FakeWriter  # noqa: E402
@@ -147,7 +150,6 @@ def vtg():
 
 @pytest.fixture
 def vdeps(vtg, settings):
-    telegram_bot.reset_draft_types()
     return BotDeps(notifier=Notifier(vtg), telegram=vtg, source=MockCaseSource(rng_seed=1), today=TODAY,
                    transcriber=FakeTranscriber(), extractor=FakeExtractor(drop=()), writer=FakeWriter(),
                    settings=settings)
@@ -252,12 +254,34 @@ def test_draft_command_sets_doc_type_for_next_voice_note(session, linked, vdeps,
     assert ext.calls[0][0] == "affidavit"
 
 
-def test_draft_choice_expires_after_ten_minutes(session, linked, vdeps, vtg, monkeypatch):
+def _age_choice(session, minutes):
+    choice = session.get(ChatDraftChoice, CHAT)
+    choice.chosen_at = choice.chosen_at - timedelta(minutes=minutes)
+    session.add(choice)
+    session.commit()
+
+
+def test_draft_choice_survives_a_restart(session, linked, vdeps, vtg):
+    """Render restarts and sleeps on the free tier: the choice lives in the database, not in process memory."""
     vdeps.extractor = ext = FakeExtractor(drop=())
-    now = [1000.0]
-    monkeypatch.setattr(telegram_bot, "_now", lambda: now[0])
+    handle_update(_msg("/draft affidavit"), session, vdeps)
+    importlib.reload(telegram_bot)  # a fresh process: no module state carries over
+    handle_update(_voice(), session, vdeps)
+    assert ext.calls[0][0] == "affidavit"
+
+
+def test_draft_choice_still_applies_within_ten_minutes(session, linked, vdeps, vtg):
+    vdeps.extractor = ext = FakeExtractor(drop=())
     handle_update(_msg("/draft bail"), session, vdeps)
-    now[0] += 601
+    _age_choice(session, 9)
+    handle_update(_voice(), session, vdeps)
+    assert ext.calls[0][0] == "bail_application"
+
+
+def test_draft_choice_expires_after_ten_minutes(session, linked, vdeps, vtg):
+    vdeps.extractor = ext = FakeExtractor(drop=())
+    handle_update(_msg("/draft bail"), session, vdeps)
+    _age_choice(session, 11)
     handle_update(_voice(), session, vdeps)
     assert ext.calls[0][0] == "s138_notice"
 

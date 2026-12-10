@@ -24,7 +24,7 @@ This file tracks status. **Update it at the end of every task** (see "How to upd
 | 7 | Final review & release | — | ⬜ Not started |
 
 **Next task:** Task 18 Step 5: the owner sends a real Hinglish voice note to the bot from a phone (a .docx should arrive within about a minute). Then Task 19.
-**Test suite:** 269 passing (`uv run pytest -q`), as of Task 18 (2026-12-10).
+**Test suite:** 271 passing (`uv run pytest -q`), as of Task 18 (2026-12-10).
 **Live:** https://vakil-sahayak.onrender.com (`/healthz` → `{"ok":true}`, checked 2026-12-10).
 
 Legend: ✅ complete · 🟡 in progress · ⬜ not started · ⛔ blocked
@@ -127,7 +127,7 @@ A task is complete only when **all** of these are true:
 
 | # | Task | Completion requirements | Status |
 |---|---|---|---|
-| 18 | Telegram voice → draft | `/draft <type>` (10-minute memory, default s138). Voice/audio → quota → transcribe → extract. If complete, sends the .docx with the review caption and the timeline. If incomplete, sends a `/w/{token}?next=/drafts/{id}/confirm` link. Unlinked chats are ignored. Quota and audio errors get friendly replies. | 🟡 2026-12-10: code, tests and deploy done (18 new tests). **Waiting on:** the real voice note from a phone |
+| 18 | Telegram voice → draft | `/draft <type>` (10-minute memory, default s138). Voice/audio → quota → transcribe → extract. If complete, sends the .docx with the review caption and the timeline. If incomplete, sends a `/w/{token}?next=/drafts/{id}/confirm` link. Unlinked chats are ignored. Quota and audio errors get friendly replies. | 🟡 2026-12-10: code, tests and deploy done (20 new tests); `/draft` choice moved to the database after the first live test. **Waiting on:** the real voice note from a phone |
 | 19 | E2E on real phones, README, demo script | Full suite green. The real-phone checklist passes (4 doc types, WhatsApp link, Telegram briefing, mapper, reset). `docs/demo-script.md` (2-minute shot list). README: what it is, live URL, architecture, local setup, safety design, limitations. | ⬜ |
 
 ## Phase 7 — Final review & release ⬜
@@ -210,7 +210,7 @@ Each entry: what was decided, why, and the cost if wrong.
 | 18 | An incomplete draft's reply lists every issue (missing, future date, order, invalid) in Hindi and English, then the `/w/{token}?next=/drafts/{id}/confirm` link | Validation can fail for more than missing fields | None |
 | 18 | `/w/{token}` honours `next` only for a local path (`/x`); `//host`, `/\host` and full URLs go to `/` | Prevents an open redirect | None |
 | 18 | The .docx is sent in the workspace language only; the other language stays on the web result page | One file per voice note keeps the chat readable | The advocate opens the web page for the other language |
-| 18 | `/draft` needs a linked chat; an unknown type lists the 4 choices. The choice lives in process memory for 10 minutes | As planned; a Render restart or sleep forgets it and the default s138 applies | A sleeping service drafts an s138 notice instead of the chosen type |
+| 18 | `/draft` needs a linked chat; an unknown type lists the 4 choices. The choice is stored per chat in the new `ChatDraftChoice` table for 10 minutes (the plan said "in memory") | Owner's live test: `/draft affidavit`, then a voice note, came back as an s138 form, because the in-memory choice was lost when Render restarted. The free-tier rule forbids in-process state | None; the new table is created by `create_all` at startup, so no migration |
 | 18 | Voice notes over 10 MB (Telegram's `file_size`) are refused before download | Same cap as web uploads | None |
 | 18 | Bot replies are bilingual (Hindi line, then English), like the existing bot messages | Consistency | None |
 | Owner request | UI redesign ("cause list"): stamp-paper ground, court-ink text, one red-tape accent, manila court plaques; Tiro Devanagari Hindi + Mukta; ruled rows instead of cards; draft preview as legal paper with a red margin. New `tt()` for short inline words without the English gloss. Home heading reads "Today's cause list" | Owner asked for a more distinctive, better-looking frontend | None; all text strings the tests pin are unchanged except that heading |

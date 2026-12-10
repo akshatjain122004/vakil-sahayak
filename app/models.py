@@ -98,3 +98,11 @@ class Usage(SQLModel, table=True):
     day: date
     kind: str
     count: int = 0
+
+
+class ChatDraftChoice(SQLModel, table=True):
+    """The doc type picked with /draft in a Telegram chat, for the next voice note (10 minutes).
+    Stored, not kept in memory: the free Render service restarts and sleeps."""
+    chat_id: int = Field(sa_column=Column(BigInteger, primary_key=True, autoincrement=False))
+    doc_type: str
+    chosen_at: datetime = Field(default_factory=utcnow)
