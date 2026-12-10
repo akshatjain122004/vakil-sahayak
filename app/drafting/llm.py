@@ -20,13 +20,20 @@ class LLMUnavailable(Exception):
 
 
 _CITATION = re.compile(
-    r"\b(AIR|SCC|SCR|SCALE|Cri\.?\s?L\.?\s?J|All\s?LJ|RLW|RLR|MANU)\b"
+    # law reports and party-vs-party names
+    r"\b(AIR|SCC|SCR|SCALE|Cri?\.?\s?L\.?\s?J|All\s?LJ|RLW|RLR|MANU|ILR|JT|DLT|RCR|MPLJ)\b"
     r"|\b\w+\s+(v\.|vs\.?|versus)\s+\w+"
-    r"|बनाम",
+    r"|बनाम"
+    # appeals to higher courts or precedent ("this Hon'ble Court" and "held in custody" stay)
+    r"|\b(Supreme|High|Apex)\s+Court\b|\bprecedents?\b|\blaid\s+down\b|\bheld\s+that\b|\brulings?\b"
+    r"|(?-i:(?!(?:Applicant|Accused|Complainant|Petitioner|Respondent|Prosecution|Deponent|Client|Defence)\b)"
+    r"[A-Z][a-z]+(?:\s+[A-Z][a-z]+)*['’]s\s+case\b)"  # "Arnesh Kumar's case", not "the Applicant's case"
+    r"|सर्वोच्च\s+न्यायालय|उच्च\s+न्यायालय|उच्चतम\s+न्यायालय|न्याय\s?दृष्टांत|विधि\s?व्यवस्था"
+    r"|प्रतिपादित|अभिनिर्धारित|नज़ीर|नजीर",
     re.IGNORECASE,
 )
 _ABBREV = {"v", "vs", "adv", "dr", "mr", "mrs", "ms", "smt", "shri", "sh", "no", "nos", "sec",
-           "ltd", "co", "pvt", "st", "s", "u", "r", "w", "d", "rs", "ch"}
+           "ltd", "co", "pvt", "st", "s", "u", "r", "w", "d", "rs", "ch", "l", "j", "cr", "cri"}
 _BOUNDARY = re.compile(r"(?<=[.!?।])\s+")
 
 

@@ -41,6 +41,39 @@ def test_strip_citations_keeps_clean_text_and_lines():
     assert strip_citations("Relied on AIR 1999 SC 123 here. Fine.") == "Fine."
 
 
+@pytest.mark.parametrize("text", [
+    "That the guidelines laid down in Arnesh Kumar's case apply.",
+    "That as per 2014 Cr.L.J. 123 the applicant deserves bail.",
+    "That the Hon'ble Supreme Court has held that bail is the rule.",
+    "That the Hon'ble High Court of Rajasthan granted bail on similar facts.",
+    "That this precedent squarely covers the present matter.",
+    "That 2021 SCC OnLine SC 123 applies.",
+    "यह कि माननीय सर्वोच्च न्यायालय ने अर्नेश कुमार के मामले में दिशा-निर्देश दिए हैं।",
+    "यह कि माननीय उच्च न्यायालय ने समान तथ्यों पर ज़मानत दी है।",
+    "यह कि यह विधि व्यवस्था प्रतिपादित की गई है।",
+    "यह कि उक्त न्याय दृष्टांत लागू होता है।",
+])
+def test_strip_citations_removes_case_law_references(text):
+    assert strip_citations(text) == ""
+
+
+@pytest.mark.parametrize("text", [
+    "That the applicant has been held in custody since 28.11.2026.",
+    "That in the case of the applicant no recovery has been made.",
+    "That the applicant's case is fit for grant of bail.",
+    "That the Applicant's case rests on documents already seized.",
+    "That the Prosecution's case is false.",
+    "That the applicant has no history of crimes.",
+    "That the applicant will abide by any condition imposed by this Hon'ble Court.",
+    "That the applicant will remain present till the judgment of the trial.",
+    "यह कि प्रार्थी के मामले में कोई बरामदगी नहीं हुई है।",
+    "यह कि प्रार्थी इस माननीय न्यायालय द्वारा लगाई गई सभी शर्तों का पालन करेगा।",
+    "यह कि प्रार्थी विचारण के निर्णय तक उपस्थित रहेगा।",
+])
+def test_strip_citations_keeps_ordinary_grounds(text):
+    assert strip_citations(text) == text
+
+
 def test_extractor_returns_parsed_model_and_passes_today():
     stub = StubOpenAI(parsed=S138)
     out = FactExtractor(stub, "m").extract("s138_notice", "Client ka naam Suresh Jain", date(2026, 12, 9))
