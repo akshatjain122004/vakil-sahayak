@@ -24,7 +24,7 @@ This file tracks status. **Update it at the end of every task** (see "How to upd
 | 7 | Final review & release | — | ⬜ Not started |
 
 **Next task:** Task 18: Telegram voice → draft.
-**Test suite:** 251 passing (`uv run pytest -q`) at `daae3a1`, as of 2026-12-10.
+**Test suite:** 251 passing (`uv run pytest -q`) at `60f3cbd`, as of 2026-12-10.
 **Live:** https://vakil-sahayak.onrender.com (`/healthz` → `{"ok":true}`, checked 2026-12-10).
 
 Legend: ✅ complete · 🟡 in progress · ⬜ not started · ⛔ blocked
@@ -200,7 +200,7 @@ Each entry: what was decided, why, and the cost if wrong.
 | 16 | The recorder shows "Too many requests" on 429 instead of "could not transcribe" | Clearer | None |
 | 16 | Telegram voice quota is left to Task 18 | Voice drafting arrives there | None |
 | 17 | `render.yaml` deploys branch `feat/mvp`; `main` stays untouched until the owner merges | No merge without the owner's go-ahead | None |
-| 17 | `make_engine` rewrites `postgres://` URLs to `postgresql+psycopg://`; no `options` startup parameter | Neon hands out plain URLs; its pooled endpoint rejects `options` | None |
+| 17 | `make_engine` rewrites `postgres://` URLs to `postgresql+psycopg://`; no `options` startup parameter | Neon hands out plain URLs; its pooled endpoint rejects `options`. Timestamps are read back as UTC, which Neon sessions default to (checked live) | Wrong times if Neon's default zone changes |
 | 17 | `tests/conftest.py` honours `TEST_DATABASE_URL` (drops tables) | To run the suite on Postgres | Must only point at an empty database |
 | 17 (post-deploy) | Rate limit keys on `True-Client-IP` / `CF-Connecting-IP` before `X-Forwarded-For` | Live check: forged `X-Forwarded-For` bypassed the limit on Render; forged edge headers are overwritten or blocked | None |
 | 17 (post-deploy) | `telegram_chat_id` is `BigInteger`; Neon columns altered to `bigint` by the owner | Real chat ids are 10 digits: Postgres `integer` rejected `/start` ("integer out of range"). SQLite never showed it | None; full suite also passes on Postgres 16 |
@@ -221,18 +221,6 @@ Each entry: what was decided, why, and the cost if wrong.
 | 12 | IPC 366 left out | The source's subject text for 366 → BNS 87 doesn't fit the section, so the row is suspect | One fewer section (63 remain) |
 | 12 | `ipc_title` = `bns_title` = the table's Subject column | The table gives one subject per row | IPC headings that BNS reworded show the BNS wording |
 | 10 | Affidavit says "S/o / D/o / W/o" (Hindi "पुत्र / पुत्री / पत्नी") | The facts have no gender field; the advocate strikes out what doesn't apply | One more edit for the advocate |
-
-### After deploy (2026-12-10)
-
-| Task | Decision | Why | Cost if wrong |
-|---|---|---|---|
-| 17 | `normalize_db_url` rewrites `postgres://` / `postgresql://` to `postgresql+psycopg://` | Neon and Render hand out URLs without the driver | None |
-| 17 | No session timezone is set on Postgres; timestamps are read back as UTC | Neon sessions default to UTC (checked live), and the pooled endpoint rejects `options=-c timezone=…` | Wrong times if Neon's default changes |
-| 17 | `TEST_DATABASE_URL` runs the suite on a real Postgres, dropping all tables before and after each test | Task 17 requires the suite to pass on Neon | Pointing it at a database with real data wipes it |
-| 17 | Rate-limit key is `True-Client-IP`, then `CF-Connecting-IP`, then the first `X-Forwarded-For` (closes the Task 16 open item) | On Render, Cloudflare overwrites those two headers (checked live); `X-Forwarded-For` is only appended to, so a client can spoof its first entry | None |
-| 17 | `telegram_chat_id` columns are `BigInteger` | Real Telegram chat ids exceed 32 bits; Postgres rejected them (SQLite didn't) | None |
-| Post-deploy | New draft picks the matter from a tap-able list, not a long `<select>` | A long dropdown was hard to use on a phone | None |
-| Post-deploy | New workspaces default to **English** (`Advocate.language = "en"`); the हिंदी toggle stays in the header, and drafts are still produced in both languages | Owner's call for the public demo | Hindi-speaking visitors have to tap the toggle once |
 
 ## Deferred minors
 
