@@ -20,10 +20,10 @@ This file tracks status. **Update it at the end of every task** (see "How to upd
 | 3 | Practice management | 11–12 | ✅ Complete |
 | 4 | Messaging & scheduled jobs | 13–15 | ✅ Complete |
 | 5 | Hardening & deployment | 16–17 | ✅ Complete |
-| 6 | Telegram voice & launch | 18–19 | 🟡 In progress |
+| 6 | Telegram voice & launch | 18–19 | ✅ Complete |
 | 7 | Final review & release | — | ⬜ Not started |
 
-**Next task:** Task 19 Step 2: the owner runs the real-phone checklist; then Phase 7 (whole-branch review).
+**Next task:** Phase 7: whole-branch code review by a fresh reviewer.
 **Test suite:** 278 passing (`uv run pytest -q`), as of Task 18 (2026-12-10).
 **Live:** https://vakil-sahayak.onrender.com (`/healthz` → `{"ok":true}`, checked 2026-12-10).
 
@@ -119,16 +119,16 @@ A task is complete only when **all** of these are true:
 | 16 | Spend caps, rate limit, privacy | 10 STT and 20 LLM runs per workspace per day. Global daily cap (`GLOBAL_DAILY_CAP`). 30 POST/min per IP on `/drafts*` → 429. At the cap: "Demo limit reached for today", while cases, mapper and briefing keep working. Privacy notice on home and new-draft. Clips over 90 s get a clear message. | ✅ 2026-12-09 (dev server: 31st POST → 429) |
 | 17 | Deploy: Render + Neon + cron-job.org | Dockerfile (python 3.12-slim + ffmpeg). `render.yaml` (free, docker, `/healthz`). Suite passes against Neon Postgres. Live site works on a phone. `set_webhook.py` → pending 0. Cron jobs: briefing 07:00 IST, cleanup 03:00, healthz every 10 min. README deploy section. | ✅ 2026-12-10 (live on Render; 58 DB tests on Neon + full suite on local Postgres 16; owner checked phone mic, Telegram /today, 3 cron jobs) |
 
-## Phase 6 — Telegram voice & launch 🟡
+## Phase 6 — Telegram voice & launch ✅
 
 **Goal:** dictate to the bot and get a .docx back. Polish everything for the demo.
 
-**Phase exit criteria:** a real Hinglish voice note to the bot returns a .docx within about a minute. The real-phone checklist passes on Android Chrome and iPhone Safari. README and demo script are done.
+**Phase exit criteria:** ✅ (iPhone Safari not tested; see decision log) a real Hinglish voice note to the bot returns a .docx within about a minute. The real-phone checklist passes on Android Chrome and iPhone Safari. README and demo script are done.
 
 | # | Task | Completion requirements | Status |
 |---|---|---|---|
 | 18 | Telegram voice → draft | `/draft <type>` (10-minute memory, default s138). Voice/audio → quota → transcribe → extract. If complete, sends the .docx with the review caption and the timeline. If incomplete, sends a `/w/{token}?next=/drafts/{id}/confirm` link. Unlinked chats are ignored. Quota and audio errors get friendly replies. | ✅ 2026-12-10 (live: owner sent real Hinglish voice notes from a phone; `/draft affidavit` and `/draft s138` both returned a .docx; `/draft` choice moved to the database after the first live test; `/` command menu added) |
-| 19 | E2E on real phones, README, demo script | Full suite green. The real-phone checklist passes (4 doc types, WhatsApp link, Telegram briefing, mapper, reset). `docs/demo-script.md` (2-minute shot list). README: what it is, live URL, architecture, local setup, safety design, limitations. || 🟡 2026-12-10: README, `docs/demo-script.md` and 4 screenshots (`docs/screenshots/`) done; suite 274 green. **Waiting on:** the owner's real-phone checklist (Android Chrome + iPhone Safari) |
+| 19 | E2E on real phones, README, demo script | Full suite green. The real-phone checklist passes (4 doc types, WhatsApp link, Telegram briefing, mapper, reset). `docs/demo-script.md` (2-minute shot list). README: what it is, live URL, architecture, local setup, safety design, limitations. || ✅ 2026-12-10 (README, `docs/demo-script.md`, 4 screenshots. Owner's phone checklist on the live site: all 4 doc types in Hindi and English, WhatsApp client update, Telegram briefing, IPC → BNS, reset all pass. It found one bug (English amount words and spoken address numbers in Hindi drafts), fixed in 46fc786. Checked on Android only; iPhone Safari not tested) |
 
 ## Phase 7 — Final review & release ⬜
 
@@ -218,6 +218,7 @@ Each entry: what was decided, why, and the cost if wrong.
 | 19 | README screenshots are taken from a local server with fictional seed data (headless Chromium, 390 px wide); no draft-result screenshot, since that needs paid API calls | Cheap and reproducible | The README lacks a picture of the finished draft until the owner adds one |
 | 19 (phone checklist) | Hindi drafts got the amount in **English** words ("₹2,50,000 (Two Lakh Fifty Thousand Rupees Only)") inside the Hindi narrative, in the s138 and legal notices. The writer now gets amount words in the draft's language, and any English amount words left in a Hindi narrative are replaced in code | `_display_facts` always used English words and the prompt says to copy amounts exactly | None; real OpenAI check gives "₹2,50,000 (दो लाख पचास हज़ार रुपये मात्र)" |
 | 19 (phone checklist) | The extraction prompt now writes numbers inside addresses and identifiers as digits ("Forty Five, Sector Eleven" → "45, Sector 11") | Sarvam transcribed "45" as "forty five", and the extractor kept the words, so both languages showed "Forty Five" | Drafts made before this fix keep their stored facts and cached narrative; make a new draft |
+| 19 | Phase 6 closed with the checklist run on Android only; iPhone Safari is untested | Owner's call to mark Task 19 done | Safari's microphone recording (MediaRecorder gives mp4 there) may fail; typed facts still work |
 | Owner request | UI redesign ("cause list"): stamp-paper ground, court-ink text, one red-tape accent, manila court plaques; Tiro Devanagari Hindi + Mukta; ruled rows instead of cards; draft preview as legal paper with a red margin. New `tt()` for short inline words without the English gloss. Home heading reads "Today's cause list" | Owner asked for a more distinctive, better-looking frontend | None; all text strings the tests pin are unchanged except that heading |
 | 10+ | Devanagari facts with different digits from the original are dropped. Identifiers (cheque no., FIR no., sections, phone) are never converted | An LLM must not change house numbers or identifiers | None |
 | 10+ | The writer gets display-formatted facts (DD.MM.YYYY, ₹2,50,000) and a per-doc-type voice (notices: "you" / "my client", never complainant/accused) | The narrative used ISO dates and complaint terms inside a notice | None |
