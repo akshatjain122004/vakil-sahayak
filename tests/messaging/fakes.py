@@ -16,3 +16,21 @@ class FakeTelegram:
 
     def send_document(self, chat_id: int, filename: str, data: bytes, caption: str) -> None:
         self.documents.append((chat_id, filename, data, caption))
+
+
+OGG = b"OggS\x00fake-voice-note"
+
+
+class FakeTelegramFiles(FakeTelegram):
+    """FakeTelegram that also serves downloads: file_id → bytes."""
+
+    def __init__(self, files: dict[str, bytes] | None = None, fail: bool = False):
+        super().__init__(fail=fail)
+        self.files = files if files is not None else {"voice-1": OGG}
+        self.downloads: list[str] = []
+
+    def download(self, file_id: str) -> bytes:
+        self.downloads.append(file_id)
+        if file_id not in self.files:
+            raise TelegramError("getFile: HTTP 400 Bad Request: file not found")
+        return self.files[file_id]

@@ -1,4 +1,5 @@
 from datetime import date
+import pytest
 
 from sqlmodel import select
 
@@ -79,3 +80,19 @@ def test_new_workspace_defaults_to_english(client):
     r = client.get("/")
     assert '<html lang="en">' in r.text
     assert "New draft — speak the facts" in r.text
+
+
+def test_magic_link_honours_local_next_path(client, session):
+    client.get("/")
+    adv = session.exec(select(Advocate)).one()
+    client.cookies.clear()
+    r = client.get(f"/w/{adv.token}?next=/drafts/5/confirm", follow_redirects=False)
+    assert r.status_code == 303 and r.headers["location"] == "/drafts/5/confirm"
+
+
+@pytest.mark.parametrize("nxt", ["//evil.example", "https://evil.example", "/\\evil.example", "drafts/5"])
+def test_magic_link_ignores_unsafe_next(client, session, nxt):
+    client.get("/")
+    adv = session.exec(select(Advocate)).one()
+    r = client.get(f"/w/{adv.token}", params={"next": nxt}, follow_redirects=False)
+    assert r.headers["location"] == "/"

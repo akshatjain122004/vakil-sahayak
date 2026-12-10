@@ -90,5 +90,7 @@ tests/         mirrors app/
 - **Client IP on Render:** Cloudflare sets `True-Client-IP` / `CF-Connecting-IP` and overwrites client values. `X-Forwarded-For` is only appended to, so its first entry can be spoofed. `client_ip()` checks them in that order.
 - New workspaces default to **English** (`Advocate.language = "en"`); the header toggle switches to Hindi. Tests that expect Hindi UI must set the language first.
 - `scripts/poll_telegram.py` deletes the webhook; run `set_webhook.py` afterwards or the live bot goes quiet.
+- **Telegram voice → draft** (`app/messaging/telegram_bot.py`): `/draft s138|notice|affidavit|bail` is remembered in process memory for 10 minutes, so a Render sleep resets it to s138. Files come through `TelegramChannel.download()` (getFile + `/file/bot…`); never log that URL, it holds the token. Tests use `FakeTelegramFiles` and call `telegram_bot.reset_draft_types()`.
+- `GET /w/{token}?next=/path` signs in and redirects to a **local** path only (`_local_path` in `app/workspace.py`).
 - **UI text:** `t(en, hi)` shows Hindi with a small English gloss underneath in Hindi mode, so it breaks inside a sentence; use `tt(en, hi)` (no gloss) for short words within a line.
 - **Design system** (`app/static/app.css`, "cause list"): stamp-paper `--paper`, court-ink `--ink`, a single red-tape accent `--tape`, manila `--manila` court plaques, seal green `--seal`. Fonts: Tiro Devanagari Hindi (headings, numerals) + Mukta (UI). Rows with rules, not cards; no all-caps labels, no "·"-joined meta strings.

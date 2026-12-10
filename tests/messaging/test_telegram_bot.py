@@ -126,3 +126,142 @@ def test_webhook_disabled_when_secret_unset(client, hooked, tg, settings):
     settings.telegram_webhook_secret = ""
     r = client.post("/telegram/webhook", json=_msg("/today"), headers={"X-Telegram-Bot-Api-Secret-Token": ""})
     assert r.status_code == 403
+
+
+# ---- Task 18: voice note → draft ------------------------------------------------------------------------
+
+from app.drafting.llm import LLMUnavailable  # noqa: E402
+from app.drafting.render import REVIEW_LABEL_EN  # noqa: E402
+from app.messaging import telegram_bot  # noqa: E402
+from app.models import Draft  # noqa: E402
+from app.stt.audio import AudioTooLong  # noqa: E402
+from app.stt.sarvam import TranscriptionFailed  # noqa: E402
+from tests.drafting.fakes import FakeExtractor, FakeTranscriber, FakeWriter  # noqa: E402
+from tests.messaging.fakes import OGG, FakeTelegramFiles  # noqa: E402
+
+
+@pytest.fixture
+def vtg():
+    return FakeTelegramFiles()
+
+
+@pytest.fixture
+def vdeps(vtg, settings):
+    telegram_bot.reset_draft_types()
+    return BotDeps(notifier=Notifier(vtg), telegram=vtg, source=MockCaseSource(rng_seed=1), today=TODAY,
+                   transcriber=FakeTranscriber(), extractor=FakeExtractor(drop=()), writer=FakeWriter(),
+                   settings=settings)
+
+
+@pytest.fixture
+def linked(session, adv):
+    adv.telegram_chat_id = CHAT
+    session.add(adv)
+    session.commit()
+    return adv
+
+
+def _voice(chat=CHAT, kind="voice", file_id="voice-1"):
+    return {"update_id": 9, "message": {"message_id": 2, "chat": {"id": chat, "type": "private"},
+                                        "from": {"id": chat}, kind: {"file_id": file_id, "duration": 20}}}
+
+
+class RecordingTranscriber(FakeTranscriber):
+    def __init__(self, **kw):
+        super().__init__(**kw)
+        self.calls = []
+
+    def transcribe(self, data, max_seconds=90):
+        self.calls.append(data)
+        return super().transcribe(data, max_seconds)
+
+
+def test_voice_with_complete_facts_sends_docx_with_review_caption(session, linked, vdeps, vtg):
+    rec = RecordingTranscriber()
+    vdeps.transcriber = rec
+    handle_update(_voice(), session, vdeps)
+    assert rec.calls == [OGG]
+    assert vtg.sent[0] == (CHAT, telegram_bot.PROCESSING)
+    assert len(vtg.documents) == 1
+    chat, filename, data, caption = vtg.documents[0]
+    assert chat == CHAT and filename.endswith(".docx") and data[:2] == b"PK"
+    assert REVIEW_LABEL_EN in caption
+    draft = session.exec(select(Draft).where(Draft.advocate_id == linked.id)).one()
+    assert draft.status == "confirmed" and draft.doc_type == "s138_notice" and draft.language == linked.language
+    timeline = vtg.sent[-1][1]
+    assert "verify before relying" in timeline and "." in timeline  # dated lines from app.deadlines
+
+
+def test_audio_message_is_handled_like_voice(session, linked, vdeps, vtg):
+    handle_update(_voice(kind="audio"), session, vdeps)
+    assert len(vtg.documents) == 1
+
+
+def test_voice_with_missing_field_sends_confirm_link_and_no_document(session, linked, vdeps, vtg):
+    vdeps.extractor = FakeExtractor(drop=("drawer_address",))
+    handle_update(_voice(), session, vdeps)
+    assert vtg.documents == []
+    draft = session.exec(select(Draft).where(Draft.advocate_id == linked.id)).one()
+    reply = vtg.sent[-1][1]
+    assert f"http://testserver/w/{linked.token}?next=/drafts/{draft.id}/confirm" in reply
+    assert "आहर्ता का पता" in reply or "drawer" in reply.lower()
+    assert draft.status == "pending"
+
+
+def test_voice_from_unlinked_chat_is_not_processed(session, adv, vdeps, vtg):
+    rec = RecordingTranscriber()
+    vdeps.transcriber = rec
+    handle_update(_voice(), session, vdeps)
+    assert rec.calls == [] and vtg.downloads == [] and vtg.documents == []
+    assert vtg.sent[-1][1] == telegram_bot.NOT_LINKED
+
+
+def test_voice_over_quota_replies_with_limit_message(session, linked, vdeps, vtg, settings):
+    vdeps.settings = settings.model_copy(update={"ws_daily_stt": 0})
+    rec = RecordingTranscriber()
+    vdeps.transcriber = rec
+    handle_update(_voice(), session, vdeps)
+    assert rec.calls == [] and vtg.documents == []
+    assert "Demo limit reached" in vtg.sent[-1][1]
+
+
+@pytest.mark.parametrize("error, words", [
+    (AudioTooLong(120, 90), "120"),
+    (TranscriptionFailed("sarvam HTTP 500"), "transcribe"),
+])
+def test_audio_errors_get_friendly_replies(session, linked, vdeps, vtg, error, words):
+    vdeps.transcriber = FakeTranscriber(error=error)
+    handle_update(_voice(), session, vdeps)
+    assert vtg.documents == [] and words in vtg.sent[-1][1]
+
+
+def test_llm_down_gets_friendly_reply(session, linked, vdeps, vtg):
+    class DownExtractor:
+        def extract(self, *a):
+            raise LLMUnavailable("openai 500")
+    vdeps.extractor = DownExtractor()
+    handle_update(_voice(), session, vdeps)
+    assert vtg.documents == [] and "try again" in vtg.sent[-1][1].lower()
+
+
+def test_draft_command_sets_doc_type_for_next_voice_note(session, linked, vdeps, vtg):
+    vdeps.extractor = ext = FakeExtractor(drop=())
+    handle_update(_msg("/draft affidavit"), session, vdeps)
+    assert "affidavit" in vtg.sent[-1][1].lower()
+    handle_update(_voice(), session, vdeps)
+    assert ext.calls[0][0] == "affidavit"
+
+
+def test_draft_choice_expires_after_ten_minutes(session, linked, vdeps, vtg, monkeypatch):
+    vdeps.extractor = ext = FakeExtractor(drop=())
+    now = [1000.0]
+    monkeypatch.setattr(telegram_bot, "_now", lambda: now[0])
+    handle_update(_msg("/draft bail"), session, vdeps)
+    now[0] += 601
+    handle_update(_voice(), session, vdeps)
+    assert ext.calls[0][0] == "s138_notice"
+
+
+def test_draft_command_with_unknown_type_lists_choices(session, linked, vdeps, vtg):
+    handle_update(_msg("/draft will"), session, vdeps)
+    assert "s138" in vtg.sent[-1][1] and "bail" in vtg.sent[-1][1]

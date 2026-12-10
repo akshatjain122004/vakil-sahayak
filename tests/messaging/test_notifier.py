@@ -99,3 +99,24 @@ def test_get_notifier_uses_telegram_only_when_token_set():
     from app.deps import get_notifier
     assert get_notifier(Settings(telegram_bot_token="")).telegram is None
     assert isinstance(get_notifier(Settings(telegram_bot_token="TOK")).telegram, TelegramChannel)
+
+
+@respx.mock
+def test_telegram_download_gets_file_path_then_bytes():
+    get_file = respx.post(f"{API}/getFile").mock(return_value=httpx.Response(
+        200, json={"ok": True, "result": {"file_id": "F1", "file_path": "voice/file_7.oga"}}))
+    respx.get("https://api.telegram.org/file/botTOK/voice/file_7.oga").mock(
+        return_value=httpx.Response(200, content=b"OggS-bytes"))
+    assert TelegramChannel("TOK", httpx.Client()).download("F1") == b"OggS-bytes"
+    import json
+    assert json.loads(get_file.calls[0].request.content) == {"file_id": "F1"}
+
+
+@respx.mock
+def test_telegram_download_failure_raises_without_token():
+    respx.post(f"{API}/getFile").mock(return_value=httpx.Response(
+        200, json={"ok": True, "result": {"file_path": "voice/x.oga"}}))
+    respx.get("https://api.telegram.org/file/botTOK/voice/x.oga").mock(return_value=httpx.Response(404))
+    with pytest.raises(TelegramError) as e:
+        TelegramChannel("TOK", httpx.Client()).download("F1")
+    assert "TOK" not in str(e.value)

@@ -55,6 +55,20 @@ class TelegramChannel:
             raise TelegramError(f"{method}: HTTP {resp.status_code} {body.get('description', '')}".strip())
         return body
 
+    def download(self, file_id: str, timeout: float = 30) -> bytes:
+        """getFile, then fetch the bytes. Errors never carry the URL (it holds the token)."""
+        path = (self.call("getFile", json={"file_id": file_id}).get("result") or {}).get("file_path")
+        if not path:
+            raise TelegramError("getFile: no file_path")
+        url = self._base.replace(f"{TELEGRAM_API}/bot", f"{TELEGRAM_API}/file/bot", 1) + f"/{path}"
+        try:
+            resp = self._http.get(url, timeout=timeout)
+        except httpx.HTTPError as e:
+            raise TelegramError(f"file download: network error ({type(e).__name__})") from None
+        if resp.status_code != 200:
+            raise TelegramError(f"file download: HTTP {resp.status_code}")
+        return resp.content
+
     def send(self, chat_id: int, text: str) -> None:
         self.call("sendMessage", json={"chat_id": chat_id, "text": text})
 

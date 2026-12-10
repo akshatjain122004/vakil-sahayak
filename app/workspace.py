@@ -113,10 +113,17 @@ router = APIRouter()
 
 
 @router.get("/w/{token}")
-def magic_link(token: str, request: Request, session: Session = Depends(get_session),
+def magic_link(token: str, request: Request, next: str = "/", session: Session = Depends(get_session),
                settings: Settings = Depends(get_settings)):
     advocate = session.exec(select(Advocate).where(Advocate.token == token)).first()
     if advocate is None:
         raise HTTPException(404, "Workspace not found or expired")
     _issue_cookie(request, advocate, settings)
-    return RedirectResponse("/", status_code=303)
+    return RedirectResponse(_local_path(next), status_code=303)
+
+
+def _local_path(path: str) -> str:
+    """Only a path on this site: "/x", never "//host", "/\\host" or a full URL."""
+    if path.startswith("/") and not path.startswith(("//", "/\\")):
+        return path
+    return "/"

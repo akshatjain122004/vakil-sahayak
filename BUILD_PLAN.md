@@ -20,11 +20,11 @@ This file tracks status. **Update it at the end of every task** (see "How to upd
 | 3 | Practice management | 11–12 | ✅ Complete |
 | 4 | Messaging & scheduled jobs | 13–15 | ✅ Complete |
 | 5 | Hardening & deployment | 16–17 | ✅ Complete |
-| 6 | Telegram voice & launch | 18–19 | ⬜ Not started |
+| 6 | Telegram voice & launch | 18–19 | 🟡 In progress |
 | 7 | Final review & release | — | ⬜ Not started |
 
-**Next task:** Task 18: Telegram voice → draft.
-**Test suite:** 251 passing (`uv run pytest -q`) at `60f3cbd`, as of 2026-12-10.
+**Next task:** Task 18 Step 5: the owner sends a real Hinglish voice note to the bot from a phone (a .docx should arrive within about a minute). Then Task 19.
+**Test suite:** 269 passing (`uv run pytest -q`), as of Task 18 (2026-12-10).
 **Live:** https://vakil-sahayak.onrender.com (`/healthz` → `{"ok":true}`, checked 2026-12-10).
 
 Legend: ✅ complete · 🟡 in progress · ⬜ not started · ⛔ blocked
@@ -119,7 +119,7 @@ A task is complete only when **all** of these are true:
 | 16 | Spend caps, rate limit, privacy | 10 STT and 20 LLM runs per workspace per day. Global daily cap (`GLOBAL_DAILY_CAP`). 30 POST/min per IP on `/drafts*` → 429. At the cap: "Demo limit reached for today", while cases, mapper and briefing keep working. Privacy notice on home and new-draft. Clips over 90 s get a clear message. | ✅ 2026-12-09 (dev server: 31st POST → 429) |
 | 17 | Deploy: Render + Neon + cron-job.org | Dockerfile (python 3.12-slim + ffmpeg). `render.yaml` (free, docker, `/healthz`). Suite passes against Neon Postgres. Live site works on a phone. `set_webhook.py` → pending 0. Cron jobs: briefing 07:00 IST, cleanup 03:00, healthz every 10 min. README deploy section. | ✅ 2026-12-10 (live on Render; 58 DB tests on Neon + full suite on local Postgres 16; owner checked phone mic, Telegram /today, 3 cron jobs) |
 
-## Phase 6 — Telegram voice & launch ⬜
+## Phase 6 — Telegram voice & launch 🟡
 
 **Goal:** dictate to the bot and get a .docx back. Polish everything for the demo.
 
@@ -127,7 +127,7 @@ A task is complete only when **all** of these are true:
 
 | # | Task | Completion requirements | Status |
 |---|---|---|---|
-| 18 | Telegram voice → draft | `/draft <type>` (10-minute memory, default s138). Voice/audio → quota → transcribe → extract. If complete, sends the .docx with the review caption and the timeline. If incomplete, sends a `/w/{token}?next=/drafts/{id}/confirm` link. Unlinked chats are ignored. Quota and audio errors get friendly replies. | ⬜ |
+| 18 | Telegram voice → draft | `/draft <type>` (10-minute memory, default s138). Voice/audio → quota → transcribe → extract. If complete, sends the .docx with the review caption and the timeline. If incomplete, sends a `/w/{token}?next=/drafts/{id}/confirm` link. Unlinked chats are ignored. Quota and audio errors get friendly replies. | 🟡 2026-12-10: code, tests and deploy done (18 new tests). **Waiting on:** the real voice note from a phone |
 | 19 | E2E on real phones, README, demo script | Full suite green. The real-phone checklist passes (4 doc types, WhatsApp link, Telegram briefing, mapper, reset). `docs/demo-script.md` (2-minute shot list). README: what it is, live URL, architecture, local setup, safety design, limitations. | ⬜ |
 
 ## Phase 7 — Final review & release ⬜
@@ -206,6 +206,13 @@ Each entry: what was decided, why, and the cost if wrong.
 | 17 (post-deploy) | `telegram_chat_id` is `BigInteger`; Neon columns altered to `bigint` by the owner | Real chat ids are 10 digits: Postgres `integer` rejected `/start` ("integer out of range"). SQLite never showed it | None; full suite also passes on Postgres 16 |
 | 17 (post-deploy) | The matter picker is a scrollable radio list, not a `<select>` | A 16-option select misbehaved on the owner's phone | None |
 | Owner request | New workspaces default to **English**; this also defaults draft and briefing language. Client updates stay Hindi | Owner asked for English as the default display language | Existing workspaces keep their saved language |
+| 18 | Quota is charged step by step, as on the web: stt just before the download, llm just before extraction, llm again just before the narrative (through `confirm_draft`'s `charge`), not all at once | Nothing is charged for a step that never runs; same counting as the web flow | One voice note to a complete draft uses 1 stt + 2 llm |
+| 18 | An incomplete draft's reply lists every issue (missing, future date, order, invalid) in Hindi and English, then the `/w/{token}?next=/drafts/{id}/confirm` link | Validation can fail for more than missing fields | None |
+| 18 | `/w/{token}` honours `next` only for a local path (`/x`); `//host`, `/\host` and full URLs go to `/` | Prevents an open redirect | None |
+| 18 | The .docx is sent in the workspace language only; the other language stays on the web result page | One file per voice note keeps the chat readable | The advocate opens the web page for the other language |
+| 18 | `/draft` needs a linked chat; an unknown type lists the 4 choices. The choice lives in process memory for 10 minutes | As planned; a Render restart or sleep forgets it and the default s138 applies | A sleeping service drafts an s138 notice instead of the chosen type |
+| 18 | Voice notes over 10 MB (Telegram's `file_size`) are refused before download | Same cap as web uploads | None |
+| 18 | Bot replies are bilingual (Hindi line, then English), like the existing bot messages | Consistency | None |
 | Owner request | UI redesign ("cause list"): stamp-paper ground, court-ink text, one red-tape accent, manila court plaques; Tiro Devanagari Hindi + Mukta; ruled rows instead of cards; draft preview as legal paper with a red margin. New `tt()` for short inline words without the English gloss. Home heading reads "Today's cause list" | Owner asked for a more distinctive, better-looking frontend | None; all text strings the tests pin are unchanged except that heading |
 | 10+ | Devanagari facts with different digits from the original are dropped. Identifiers (cheque no., FIR no., sections, phone) are never converted | An LLM must not change house numbers or identifiers | None |
 | 10+ | The writer gets display-formatted facts (DD.MM.YYYY, ₹2,50,000) and a per-doc-type voice (notices: "you" / "my client", never complainant/accused) | The narrative used ISO dates and complaint terms inside a notice | None |

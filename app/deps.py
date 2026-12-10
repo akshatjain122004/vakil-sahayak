@@ -67,4 +67,4 @@ def get_bot_deps(settings: Settings = Depends(get_settings), today: date = Depen
     from app.messaging.telegram_bot import BotDeps
     return BotDeps(notifier=get_notifier(settings), telegram=get_telegram(settings), source=get_case_source(),
                    today=today, transcriber=get_transcriber(settings), extractor=get_extractor(settings),
-                   writer=get_narrative_writer(settings))
+                   writer=get_narrative_writer(settings), settings=settings)
