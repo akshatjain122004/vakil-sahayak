@@ -84,7 +84,7 @@ The things an advocate cannot afford to get wrong are kept out of the language m
   with fakes (`app/deps.py`).
 
 Stack: Python 3.12, FastAPI, SQLModel, Jinja2 + HTMX, python-docx, ffmpeg, Sarvam `saarika:v2.5`, OpenAI
-structured outputs, Telegram Bot API. 274 tests (`uv run pytest -q`).
+structured outputs, Telegram Bot API. 313 tests (`uv run pytest -q`).
 
 ## Limitations
 
@@ -96,6 +96,14 @@ structured outputs, Telegram Bot API. 274 tests (`uv run pytest -q`).
 - **Demo limits:** 10 transcriptions and 20 drafting runs per workspace per day, 90 s per recording.
 - **WhatsApp** is a pre-filled link the advocate taps, not the WhatsApp Business API.
 - **Free hosting:** the first request after 15 idle minutes takes ~30–60 s while Render wakes up.
+
+## Roadmap
+
+- **v1.0** (this README): released 2026-12-19.
+- **v2.0 Section finder** (in progress, branch `feat/v2-section-finder`): describe a client's problem, get up to 5
+  suggested BNS / NI Act 138 sections with the exact bare-act text and an on-demand "explain fit" (which
+  ingredients the facts meet, what to ask the client). Suggestions only, tested on cases taken from published
+  judgments. Design: `docs/superpowers/specs/2026-12-19-section-finder-design.md`.
 
 ## Local setup
 

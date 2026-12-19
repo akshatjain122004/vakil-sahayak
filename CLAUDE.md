@@ -2,11 +2,15 @@
 
 Hindi-first, voice-first AI assistant for district-court advocates in India. An advocate dictates facts in Hinglish and gets a reviewed legal draft (.docx) with statutory deadlines. The app also tracks (mock) cases, sends a 7 am briefing and client next-date updates over Telegram and WhatsApp links, and maps IPC sections to BNS. This is a portfolio project, deployed publicly on free tiers.
 
+**Versions:** **v1.0** (the MVP above) is released on `main` (2026-12-19). **v2.0, the Section finder**, is in progress on `feat/v2-section-finder`: the advocate describes a client's problem and gets up to 5 suggested BNS / NI Act 138 sections, each with exact bare-act text and an on-demand "explain fit" (ingredients met or unclear, questions to ask the client). No vector database: the whole BNS heading index goes into one cached prompt.
+
 ## Start of every session
 
 1. Read **`BUILD_PLAN.md`**. It has phases, task status, "Next task", completion requirements and the decision log.
-2. For the task you're on, read its section in the **detailed plan**, `docs/superpowers/plans/2026-12-09-vakil-sahayak.md`, which has exact interfaces, test cases and commands. The **spec**, `docs/superpowers/specs/2026-12-09-advocate-assistant-design.md`, is the authority when the two disagree.
-3. `main` is the released, deployed branch (Render auto-deploys it). Do new work on a feature branch and merge into `main` only with the owner's go-ahead. Run `git log --oneline | head` to see where things stand.
+2. For the task you're on, read its section in the **detailed plan**, which has exact interfaces, test cases and commands. The **spec** is the authority when the two disagree.
+   - v2.0 (current): spec `docs/superpowers/specs/2026-12-19-section-finder-design.md`, plan `docs/superpowers/plans/2026-12-19-section-finder.md` (written once the spec is approved).
+   - v1.0 (released): spec `docs/superpowers/specs/2026-12-09-advocate-assistant-design.md`, plan `docs/superpowers/plans/2026-12-09-vakil-sahayak.md`. Still governs whatever v2.0 doesn't change.
+3. `main` is the released, deployed branch (Render auto-deploys it). v2.0 work is on `feat/v2-section-finder`. Do new work on a feature branch and merge into `main` only with the owner's go-ahead. Run `git log --oneline | head` to see where things stand.
 
 ## End of every task (required)
 
@@ -26,6 +30,9 @@ uv run uvicorn app.main:app --reload      # dev server → http://localhost:8000
 uv run python scripts/poll_telegram.py    # local Telegram bot (deletes any webhook)
 uv run python scripts/set_webhook.py https://vakil-sahayak.onrender.com   # point the bot back at Render
 TEST_DATABASE_URL=<neon url> uv run pytest tests/routes -q   # suite on Postgres: DROPS ALL TABLES, never use a DB with real data
+# v2.0 (planned, arrive in Tasks 20 and 22):
+uv run python scripts/build_sections.py                          # bare-act PDF → app/data/sections.json (one-off)
+uv run python scripts/eval_section_finder.py --subset 10 --max-usd 0.25   # score the finder; PAID, cached, capped
 ```
 
 **Deployed:** https://vakil-sahayak.onrender.com (Render free, Docker, `render.yaml`, deploys branch `main`), Neon Postgres, cron-job.org. Deploy steps are in `README.md`.
@@ -51,9 +58,11 @@ app/
   bns/         mapper.py                          ← IPC→BNS lookup over data/ipc_bns.json
   messaging/   messages.py notifier.py telegram_bot.py
   services/    drafts.py hearings.py briefing.py
+  sections/    corpus.py finder.py                ← v2.0 (planned): section finder over data/sections.json
   routes/      pages.py drafts.py cases.py bns.py jobs.py telegram.py
   templates/   *.html, drafts/<doc_type>/<lang>.txt.j2
-  data/        court_holidays.json ipc_bns.json
+  data/        court_holidays.json ipc_bns.json  (+ sections.json in v2.0)
+evals/        section_finder/cases.jsonl          ← v2.0 (planned): test set from judgments
 scripts/       poll_telegram.py set_webhook.py
 Dockerfile render.yaml
 tests/         mirrors app/
@@ -67,6 +76,7 @@ tests/         mirrors app/
 - **IPC→BNS** comes only from the hand-compiled official table (`app/data/ipc_bns.json`). Never ask an LLM, and answer "not in table" for unknown sections.
 - Seed data is fictional. Seeded clients have no phone numbers.
 - API keys never reach HTML or logs. Never commit `.env`.
+- **Section finder (v2.0):** a section is shown only if `corpus.known()` finds it in `app/data/sections.json`, and any other number the LLM returns is dropped. Bare text comes only from that file, never from the LLM. Reasons and explanations go through `strip_citations`. The page always says "Suggestions — verify against the bare act" and "not legal advice". Nothing from the finder flows into a draft. The client's story is never logged.
 
 ## Conventions
 
@@ -78,6 +88,8 @@ tests/         mirrors app/
 - Don't merge to `main` or deploy without the owner's go-ahead.
 
 ## Gotchas learned so far
+
+- **v2.0 cost discipline (owner's order):** testing must stay under about $1 of API spend. Unit and route tests use fakes. The scoring script caches responses and stops at `--max-usd`. Tune on `--subset 10` and run the full set only at milestones. Use low reasoning effort, and generate explanations only on request.
 
 - **Sarvam** sync STT rejects audio over **30 s** (HTTP 400), so audio is split into 25 s chunks. Model `saarika:v2.5`, header `api-subscription-key`, response field `transcript`.
 - **OpenAI** model is `gpt-5.4-mini` (env `OPENAI_MODEL`). Use `client.chat.completions.parse(..., response_format=PydanticModel)`. Don't pass `temperature`.

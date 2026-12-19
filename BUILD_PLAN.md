@@ -3,9 +3,22 @@
 Hindi-first, voice-first AI assistant for district-court advocates.
 Deployed free on Render + Neon + cron-job.org.
 
-- **Design spec (the authority):** `docs/superpowers/specs/2026-12-09-advocate-assistant-design.md`
-- **Detailed task plan** (exact interfaces, test cases, commands): `docs/superpowers/plans/2026-12-09-vakil-sahayak.md`
-- **Repo:** https://github.com/akshatjain122004/vakil-sahayak. Work happens on branch `feat/mvp`.
+## Versions
+
+| Version | Scope | Phases | Branch | Status |
+|---|---|---|---|---|
+| **1.0** | MVP: voice → draft, deadlines, cases, briefing, Telegram, IPC → BNS | 1–7 | merged into `main` | ✅ Released 2026-12-19 (demo video pending) |
+| **2.0** | Section finder: describe a problem → suggested BNS / NI Act 138 sections with bare text and "explain fit" | 8–11 | `feat/v2-section-finder` | 🟡 Spec written, awaiting owner approval |
+
+**v1.0 documents**
+- Design spec: `docs/superpowers/specs/2026-12-09-advocate-assistant-design.md`
+- Detailed task plan: `docs/superpowers/plans/2026-12-09-vakil-sahayak.md`
+
+**v2.0 documents**
+- Design spec (the authority for v2.0): `docs/superpowers/specs/2026-12-19-section-finder-design.md`
+- Detailed task plan: `docs/superpowers/plans/2026-12-19-section-finder.md` (written after the spec is approved)
+
+**Repo:** https://github.com/akshatjain122004/vakil-sahayak. `main` is the released, deployed branch. v2.0 work happens on `feat/v2-section-finder`.
 
 This file tracks status. **Update it at the end of every task** (see "How to update" at the bottom).
 
@@ -21,9 +34,14 @@ This file tracks status. **Update it at the end of every task** (see "How to upd
 | 4 | Messaging & scheduled jobs | 13–15 | ✅ Complete |
 | 5 | Hardening & deployment | 16–17 | ✅ Complete |
 | 6 | Telegram voice & launch | 18–19 | ✅ Complete |
-| 7 | Final review & release | — | 🟡 In progress |
+| 7 | Final review & release | — | 🟡 Demo video pending |
+| **v2.0** | | | |
+| 8 | Corpus & test set | 20–22 | ⬜ Not started |
+| 9 | Finder engine | 23–24 | ⬜ Not started |
+| 10 | Section finder web | 25–26 | ⬜ Not started |
+| 11 | v2.0 review & release | — | ⬜ Not started |
 
-**Next task:** Phase 7: record the demo video. `feat/mvp` was merged into `main` and deployed on 2026-12-19.
+**Next task:** owner approves the v2.0 spec → write the detailed plan (`docs/superpowers/plans/2026-12-19-section-finder.md`) → Task 20. Still open from v1.0: record the demo video.
 **Test suite:** 313 passing (`uv run pytest -q`), as of the merge to `main` (2026-12-19).
 **Live:** https://vakil-sahayak.onrender.com (`/healthz` → `{"ok":true}`, checked 2026-12-10).
 
@@ -41,7 +59,7 @@ A task is complete only when **all** of these are true:
 4. Every `Expected:` line in the detailed plan was checked against real output, including the manual checks against real APIs where listed.
 5. Nothing breaks the **safety invariants** below.
 6. Any deviation from the plan is recorded in the **Decision log** at the bottom.
-7. The work is committed on `feat/mvp` with the plan's commit message plus the co-author line, and pushed.
+7. The work is committed on the version's working branch (v1.0: `feat/mvp`, v2.0: `feat/v2-section-finder`) with the plan's commit message plus the co-author line, and pushed.
 8. This file is updated: task status, completion date, test count and "Next task".
 
 ## Safety invariants (never break)
@@ -54,6 +72,14 @@ A task is complete only when **all** of these are true:
 - Every workspace query is scoped by `advocate_id`. One visitor never sees another visitor's data.
 - No runtime writes to local disk except temp files deleted in the same call. No in-process scheduler (Render free tier).
 - API keys stay in env vars and are never rendered to HTML. Seed data is fictional.
+
+**Added in v2.0 (section finder):**
+- A section is shown only if `app/sections/corpus.py` finds it in `app/data/sections.json`; any other number the LLM returns is dropped.
+- Bare-act text comes only from `app/data/sections.json`, never from the LLM.
+- Every finder reason and explanation goes through `strip_citations`; no case law.
+- The finder page always shows "Suggestions — verify against the bare act" / "सुझाव — मूल अधिनियम से जाँच लें" and "not legal advice".
+- Nothing from the finder flows into a draft automatically.
+- The client's story is never logged. Test-set stories are fictionalised; labels come from judgments, and the page never claims advocate review.
 
 ---
 
@@ -155,16 +181,45 @@ A fresh reviewer read `f56412c..0136fca` (123 files). Verdict: **merge after fix
 
 Minor findings go under **Deferred minors** below.
 
-## Future (after Phase 7) — Section finder 💡
+# Version 2.0 — Section finder
 
-Owner's idea (2026-12-09): the advocate describes the problem and the app suggests which sections apply and what action to take. **Held until the MVP ships**, then designed properly (brainstorm → spec → plan).
+Spec: `docs/superpowers/specs/2026-12-19-section-finder-design.md`. Owner's decisions (2026-12-19): first client meeting, neutral side, BNS + NI Act 138, **no vector database** (whole BNS heading index in one prompt), test set from real judgments written by the builder, **testing under $1 of API spend**.
 
-Ground rules agreed so far:
-- **Corpus:** bare acts from India Code (public), section by section: BNS, BNSS and the NI Act first, then BSA and CPC. Not the Constitution, which rarely decides district-court matters. Embeddings in Neon pgvector.
-- **It suggests, it never decides.** A separate screen shows 3–5 candidates. Each one has the exact quoted bare-act text, a source link and "suggestion — verify". A weak match answers "no confident match" instead of guessing.
-- **Nothing reaches a draft automatically.** The advocate picks a section; only then can it fill a field such as the bail application's sections.
-- **Evaluate before showing it to anyone:** 50–100 fact patterns with the correct sections, checked by an advocate, with an accuracy figure.
-- It builds on the hand-checked IPC→BNS table from Task 12.
+**v2.0 cost targets** (gpt-5.4-mini at $0.75 / 1M in, $0.075 cached, $4.50 out): shortlist ≈ $0.003, one explanation ≈ $0.005, typical query ≈ ₹1.1. Testing total ≈ $0.70: fakes for all unit and route tests, a response cache, a `--max-usd` cap on the scoring script, and tuning on a 10-case subset.
+
+## Phase 8 — Corpus & test set ⬜
+
+**Phase exit criteria:** `app/data/sections.json` holds every BNS section and NI Act 138 with exact text (spot-checks match the PDF word for word). The test set has about 50 cases (about 40 criminal, about 10 civil) with sources. The scoring script runs on fakes, with its cache and spend cap tested.
+
+| # | Task | Completion requirements | Status |
+|---|---|---|---|
+| 20 | Bare-act corpus: `scripts/build_sections.py`, `app/data/sections.json`, `app/sections/corpus.py` (`load`, `get`, `index_text`, `known`) | Section count matches the act; about 10 sections match the PDF word for word; `known("BNS 318(4)")` true, `known("BNS 999")` false; index under 8k tokens | ⬜ |
+| 21 | Test set: `evals/section_finder/cases.jsonl` from Indian Kanoon judgments; IPC labels converted through `ipc_bns.json`, with missing IPC sections added from the official table | About 50 cases, each with source URL, court and year; stories rewritten with fictional names; labels are sections the court found made out; validator test: every expected ref is `known()` | ⬜ |
+| 22 | Scoring script `scripts/eval_section_finder.py`: recall@5, main-section hit rate, no-match accuracy, section-level matching; response cache; `--max-usd`, `--subset` | Tested with a fake shortlister: metrics on a toy set, cache hit means no call, the cap stops the run | ⬜ |
+
+## Phase 9 — Finder engine ⬜
+
+**Phase exit criteria:** on the full set, main-section hit rate ≥ 80%, recall@5 ≥ 70%, no-match accuracy ≥ 80% (or the owner accepts the measured figure). Measured cost per call recorded. 10 explanations hand-checked against the bare text.
+
+| # | Task | Completion requirements | Status |
+|---|---|---|---|
+| 23 | Shortlist step `app/sections/finder.py` (`Shortlister`): cached index prompt, low reasoning effort, unknown refs dropped, no-match / civil hint | Fake-based tests for validation and no-match; real-API check records token usage; baseline + tuned scores logged in the decision log | ⬜ |
+| 24 | Explain-fit step (`FitExplainer`): ingredients met / unclear / not met, 2–4 client questions, UI language, `strip_citations` | Fake-based tests incl. citation stripping and Hindi; 10 real explanations read against the bare text | ⬜ |
+
+## Phase 10 — Section finder web ⬜
+
+**Phase exit criteria:** on the live site (phone), type or dictate a problem → candidates with bare text → "explain fit" works; reload doesn't charge again; quota and LLM-down paths show v1 messages; another workspace's query is 404.
+
+| # | Task | Completion requirements | Status |
+|---|---|---|---|
+| 25 | `FinderQuery` table; `GET/POST /sections`, `GET /sections/{id}`, HTMX `POST /sections/{id}/explain` (htmx pinned with SRI or self-hosted); dictation via `/drafts/transcribe`; quotas and rate limit | Route tests: workspace scoping, quota refusal, cached explanation not re-charged, labels present, no unknown refs rendered | ⬜ |
+| 26 | Accuracy figure on the page, home link, README section, docs; real-phone check | Figure matches the last full scoring run; checklist passes on Android Chrome | ⬜ |
+
+## Phase 11 — v2.0 review & release ⬜
+
+**Exit criteria:**
+- [ ] Whole-branch review by a fresh reviewer; Critical and Important findings fixed test-first.
+- [ ] `feat/v2-section-finder` merged into `main` with the owner's approval, deployed, live check done.
 
 ---
 
@@ -254,6 +309,11 @@ Each entry: what was decided, why, and the cost if wrong.
 | P7 | Any message from a linked Telegram chat updates the workspace's `last_seen_at` (Task 15 had ruled that only web visits count) | The spec says "untouched for 7 days", and the bot is the voice-first channel; Telegram-only advocates lost their workspace without warning | Receiving the 7 am briefing alone still doesn't count, so a linked advocate who never writes to the bot is cleaned up after 7 days |
 | P7 | New workspaces limited to 20 per IP per hour (in-memory `RateLimiter` with a 1 h window, like the drafting limiter) | Crawlers and link-preview bots could fill Neon's free storage | Advocates sharing one office or court Wi-Fi IP: the 21st new visitor in an hour waits; existing visitors are unaffected |
 | P7 | Too-long audio is detected by decoding at most 91 s, so the full length is unknown; messages say "longer than 90 s" instead of "is 120 s" | Decoding a whole upload to learn its length could run Render out of memory | None |
+| Post-v1 | `feat/mvp` merged into `main` (fast-forward) and `render.yaml` switched to `main`, with the owner's go-ahead (2026-12-19) | v1.0 release | Render must be confirmed in the dashboard to deploy `main` (the live code is the same either way) |
+| v2.0 spec | Section finder uses **no vector database**: the whole BNS heading index (~358 sections) + NI 138 goes into one cached prompt; the LLM shortlists, code supplies exact text from `sections.json` | Owner's pick (approach B). BNS fits in one prompt; no client-vs-statute word gap; testable on SQLite | Doesn't scale past about 1,500 sections; try approach A/C then, scored on the same test set |
+| v2.0 spec | Test set built from Indian Kanoon judgments by the builder, labels = sections the court found made out (IPC converted through `ipc_bns.json`) | Owner has no advocate reviewer; owner suggested using online case files | Labels are unreviewed; the page says "tested on cases from judgments", never "verified by advocates" |
+| v2.0 spec | Cost limits: low reasoning effort, explanations only on request, stored results, a response cache and a `--max-usd` cap for scoring; target under $1 of testing | Owner refused a $5–10 testing budget | If low reasoning hurts accuracy, raise it for the shortlist only and re-measure |
+| v2.0 spec | Pin htmx with SRI (or self-host it) in Task 25, since "Explain fit" is the first real htmx use | Phase 7 deferred minor: htmx from unpkg with no SRI | None |
 
 ## Deferred minors
 
