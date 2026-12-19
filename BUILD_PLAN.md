@@ -37,12 +37,12 @@ This file tracks status. **Update it at the end of every task** (see "How to upd
 | 7 | Final review & release | — | 🟡 Demo video pending |
 | **v2.0** | | | |
 | 8 | Corpus & test set | 20–22 | ✅ Complete |
-| 9 | Finder engine | 23–24 | 🟡 Task 23 done |
+| 9 | Finder engine | 23–24 | ✅ Complete |
 | 10 | Section finder web | 25–26 | ⬜ Not started |
 | 11 | v2.0 review & release | — | ⬜ Not started |
 
-**Next task:** Task 24 (explain-fit step, `FitExplainer`). v2.0 runs inline (owner chose "native" execution, 2026-12-19). Still open from v1.0: record the demo video.
-**Test suite:** 369 passing (`uv run pytest -q`), after Task 23 (2026-12-20).
+**Next task:** Task 25 (`/sections` web page, `FinderQuery` storage, htmx explain). v2.0 runs inline (owner chose "native" execution, 2026-12-19). Still open from v1.0: record the demo video.
+**Test suite:** 378 passing (`uv run pytest -q`), after Task 24 (2026-12-20).
 **Live:** https://vakil-sahayak.onrender.com (`/healthz` → `{"ok":true}`, checked 2026-12-10).
 
 Legend: ✅ complete · 🟡 in progress · ⬜ not started · ⛔ blocked
@@ -197,14 +197,14 @@ Spec: `docs/superpowers/specs/2026-12-19-section-finder-design.md`. Owner's deci
 | 21 | Test set: `evals/section_finder/cases.jsonl` from Indian Kanoon judgments; IPC labels converted through `ipc_bns.json`, with missing IPC sections added from the official table | About 50 cases, each with source URL, court and year; stories rewritten with fictional names; labels are sections the court found made out; validator test: every expected ref is `known()` | ✅ 2026-12-20: 46 cases (36 criminal, 10 civil; 23 Hinglish, 13 English, 10 Hindi) from 46 judgments; IPC 170 → BNS 204 added to `ipc_bns.json` |
 | 22 | Scoring script `scripts/eval_section_finder.py`: recall@5, main-section hit rate, no-match accuracy, section-level matching; response cache; `--max-usd`, `--subset` | Tested with a fake shortlister: metrics on a toy set, cache hit means no call, the cap stops the run | ✅ 2026-12-20: `app/sections/evaluate.py` (`score_case`, `run`, `Scores`), `TokenUsage` in `app/drafting/llm.py`, 9 tests on fakes ($0); script exits 2 until Task 23's finder exists |
 
-## Phase 9 — Finder engine 🟡
+## Phase 9 — Finder engine ✅
 
 **Phase exit criteria:** on the full set, main-section hit rate ≥ 80%, recall@5 ≥ 70%, no-match accuracy ≥ 80% (or the owner accepts the measured figure). Measured cost per call recorded. 10 explanations hand-checked against the bare text.
 
 | # | Task | Completion requirements | Status |
 |---|---|---|---|
 | 23 | Shortlist step `app/sections/finder.py` (`Shortlister`): cached index prompt, low reasoning effort, unknown refs dropped, no-match / civil hint | Fake-based tests for validation and no-match; real-API check records token usage; baseline + tuned scores logged in the decision log | ✅ 2026-12-20: prompt s1 on all 46 cases: main-section hit 86%, recall@5 78%, exact sub-section 27%, no-match 90% (all targets met, no tuning needed); ≈ $0.0017 per shortlist call with caching; recorded in `app/data/finder_eval.json` |
-| 24 | Explain-fit step (`FitExplainer`): ingredients met / unclear / not met, 2–4 client questions, UI language, `strip_citations` | Fake-based tests incl. citation stripping and Hindi; 10 real explanations read against the bare text | ⬜ |
+| 24 | Explain-fit step (`FitExplainer`): ingredients met / unclear / not met, 2–4 client questions, UI language, `strip_citations` | Fake-based tests incl. citation stripping and Hindi; 10 real explanations read against the bare text | ✅ 2026-12-20: `FitExplainer` + `clean_explanation`; 10 live explanations (5 English, 5 Hindi) read by hand: no citations, no invented facts, statuses defensible; prompt fixed twice (output language, invented ingredients), re-checked live; ≈ $0.0035 per explanation |
 
 ## Phase 10 — Section finder web ⬜
 
@@ -334,6 +334,12 @@ Each entry: what was decided, why, and the cost if wrong.
 | 23 | Full run (46 cases, prompt s1): main hit 86.1%, recall@5 78.2%, exact sub-section 27%, no-match 90%; misses c10, c11, c31, c35, c36, c45; $0.061 (46 calls ≈ $0.0017 each, prompt cache hitting). Task 23 total ≈ $0.086 of the $0.50 allowance | Plan step 7 | Exact sub-section is low (27%): the index lists headings only, so the model rarely knows sub-section numbers. Headline figures are section-level by design |
 | 23 | `finder._canon` accepts "Section 318(4) BNS", "u/s 318 BNS", "NI Act 138" before `corpus.normalize_ref`; a bare "318" (no act) is dropped | Review focus 1: odd ref forms; corpus stays strict | None |
 | 23 | Legal points also pass `strip_citations`, and empty ones are dropped | Same rule as reasons | None |
+| 24 | 10 hand-read explanations (c01 c02 c03 c05 c06 in English; c04 c08 c12 c19 c23 in Hindi), top shortlist candidate each: no citations; statuses defensible against the bare text; $0.036 (avg $0.0036/call, input ≈ 600–1,900, output ≈ 350–900 tokens; prompt too short for OpenAI's cache) | Plan step 5 | Hand reading by the builder, not an advocate |
+| 24 | Prompt fix 1: a Hinglish story with English requested came back in Hinglish (c01, c05, c06), or in Hindi after a first fix. Now the system prompt ends with "Answer only in English/Hindi, whatever language the account is in" (two fixed variants) and the user message repeats it. Re-checked live: English and Hindi both correct | Spec: explanations follow the UI language | None |
+| 24 | Prompt fix 2: c02 listed "whether both men are connected" as an ingredient. Rule added: only elements the section text states; who-did-what and proof go to ask_client; exceptions only when the facts raise them. Re-checked live: fixed | Spec: no invented ingredients | None |
+| 24 | Prompt fix 3: the client may be the victim or the accused; elements are tested against whoever the account says did the act. c01 (BNS 340, a forged policy the client himself presented) still weighs the client, but now says it "points toward the agent". Left there | The real fault is the shortlist ranking 340 over 318 for that story; more prompt work costs money for one case | An explanation may read the client as the offender when the shortlisted section fits the other party |
+| 24 | `explain` canonicalises the ref with the shortlist's `_canon` and raises `KeyError` before any API call for an unknown ref | Callers validate first; a stray ref never costs money | None |
+| 24 | Task 24 spend $0.062 (10 explanations + 7 re-checks). v2.0 testing so far ≈ $0.15 of the $1 target | Cost discipline | None |
 | 22 | Cache file is rewritten after each paid call, and cached cases are still scored after the cap is hit | A crash or the cap never throws away an answer already paid for | None |
 
 ## Deferred minors

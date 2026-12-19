@@ -58,7 +58,7 @@ app/
   bns/         mapper.py                          ← IPC→BNS lookup over data/ipc_bns.json
   messaging/   messages.py notifier.py telegram_bot.py
   services/    drafts.py hearings.py briefing.py
-  sections/    corpus.py finder.py evaluate.py      ← v2.0: bare-act corpus over data/sections.json; refs "BNS 318(4)" / "NI 138"; finder = Shortlister + clean_shortlist; evaluate = scoring + cache + cap
+  sections/    corpus.py finder.py evaluate.py      ← v2.0: bare-act corpus over data/sections.json; refs "BNS 318(4)" / "NI 138"; finder = Shortlister + clean_shortlist, FitExplainer + clean_explanation; evaluate = scoring + cache + cap
   routes/      pages.py drafts.py cases.py bns.py jobs.py telegram.py
   templates/   *.html, drafts/<doc_type>/<lang>.txt.j2
   data/        court_holidays.json ipc_bns.json sections.json finder_eval.json (measured accuracy, written by eval --record)
@@ -89,7 +89,8 @@ tests/         mirrors app/
 
 ## Gotchas learned so far
 
-- **Shortlister (v2.0):** `app/sections/finder.py`. System prompt = rules + `corpus.index_text()` (fixed, so OpenAI's prompt cache serves it; the first call shows cached 0); story goes last in the user message. Any prompt change must bump `PROMPT_VERSION`, or the eval cache serves old answers. All OpenAI calls go through `parse_with_usage` in `app/drafting/llm.py` (`opts` such as `reasoning_effort="low"`, `max_completion_tokens` pass straight through; gpt-5.4-mini accepts both). Tests use `FakeShortlister` (tests/drafting/fakes.py). Measured: ≈ $0.002 per shortlist.
+- **Shortlister (v2.0):** `app/sections/finder.py`. System prompt = rules + `corpus.index_text()` (fixed, so OpenAI's prompt cache serves it; the first call shows cached 0); story goes last in the user message. Any prompt change must bump `PROMPT_VERSION`, or the eval cache serves old answers. All OpenAI calls go through `parse_with_usage` in `app/drafting/llm.py` (`opts` such as `reasoning_effort="low"`, `max_completion_tokens` pass straight through; gpt-5.4-mini accepts both). Tests use `FakeShortlister` / `FakeExplainer` (tests/drafting/fakes.py). Measured: ≈ $0.002 per shortlist, ≈ $0.0035 per explanation.
+- **Explain fit language:** gpt-5.4-mini answers in the story's language (Hinglish) unless the **system** prompt ends with "Answer only in English/Hindi, whatever language the account is in"; a language line in the user message alone was ignored. Keep that last line when editing `_EXPLAIN_SYSTEM`.
 - **Token cost:** `app/drafting/llm.py` holds `TokenUsage` (`input` includes `cached`) and the gpt-5.4-mini price constants; `cost_usd()` is the only place prices live.
 - **v2.0 cost discipline (owner's order):** testing must stay under about $1 of API spend. Unit and route tests use fakes. The scoring script caches responses and stops at `--max-usd`. Tune on `--subset 10` and run the full set only at milestones. Use low reasoning effort, and generate explanations only on request.
 

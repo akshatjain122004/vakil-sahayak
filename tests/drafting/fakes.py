@@ -35,6 +35,17 @@ class FakeShortlister:
         return self.result
 
 
+class FakeExplainer:
+    def __init__(self, explanation=None, error: Exception | None = None):
+        self.explanation, self.error, self.calls = explanation, error, []
+
+    def explain(self, story, ref, lang):
+        self.calls.append((story, ref, lang))
+        if self.error:
+            raise self.error
+        return self.explanation
+
+
 class FakeTranscriber:
     def __init__(self, text="cheque dhai lakh ka bounce hua", error: Exception | None = None):
         self.text, self.error = text, error

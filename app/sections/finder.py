@@ -1,4 +1,5 @@
-"""Section finder, shortlist step: the client's story → up to 5 BNS / NI 138 sections that may apply.
+"""Section finder. Shortlist: the client's story → up to 5 BNS / NI 138 sections that may apply.
+Explain fit: one section's exact bare text + the story → ingredients met / unclear / not met, questions to ask.
 
 The whole BNS heading index goes into a fixed system prompt (served from OpenAI's prompt cache); the story goes last.
 Whatever the model returns is cleaned here: a ref is kept only if the corpus knows it, headings come from the corpus,
@@ -8,6 +9,7 @@ import json
 import logging
 import re
 from dataclasses import asdict, dataclass
+from typing import Literal
 
 from pydantic import BaseModel
 
@@ -131,3 +133,70 @@ class Shortlister:
         log.info("shortlist: %d candidates, %d dropped, no_match=%s", len(result.candidates), result.dropped,
                  result.no_match)
         return result
+
+
+MAX_INGREDIENTS = 8
+MAX_QUESTIONS = 4
+
+
+class Ingredient(BaseModel):
+    ingredient: str
+    status: Literal["met", "unclear", "not_met"]
+    basis: str
+
+
+class FitExplanation(BaseModel):
+    summary: str
+    ingredients: list[Ingredient]
+    ask_client: list[str]
+
+
+def clean_explanation(e: FitExplanation) -> FitExplanation:
+    ingredients = [Ingredient(ingredient=strip_citations(i.ingredient), status=i.status, basis=strip_citations(i.basis))
+                   for i in e.ingredients][:MAX_INGREDIENTS]
+    asks = [q for q in (strip_citations(x) for x in e.ask_client) if q][:MAX_QUESTIONS]
+    return FitExplanation(summary=strip_citations(e.summary), ingredients=ingredients, ask_client=asks)
+
+
+_EXPLAIN_SYSTEM = """You help an Indian district-court advocate at a first meeting with a client. You are given one
+section's exact bare-act text and the client's account. Explain, neutrally, how far the facts fit that section.
+Rules:
+- The account is the client's own; the client may be the victim or the accused. Test each element against the person
+  the account says did the act, not automatically against the client.
+- Use ONLY the given section text and the facts in the account. Do not add facts or assume anything not stated.
+- ingredients: one entry per element of the offence as the section text defines it,
+  and only elements the section text itself states. Who did what, proof and evidence are not ingredients: put those in ask_client. List an
+  exception or explanation only when the facts raise it.
+  - status "met" only when a stated fact supports it; quote or closely paraphrase that fact in basis.
+  - status "unclear" when the account is silent or vague on it; say in basis what is missing.
+  - status "not_met" when a stated fact goes against it; give that fact in basis.
+- ask_client: 2 to 4 short questions that would settle the unclear elements.
+- summary: one or two plain sentences on how well the section fits.
+- No case law, no judgments, no citations, no other sections or acts.
+- Plain language. Write every field (summary, ingredients, basis, questions) in the language asked for,
+  even when the account is in Hinglish or Hindi. In Hindi use Devanagari and common Hindi words, not English legal terms."""
+
+
+_ANSWER_IN = {False: "Answer only in English, whatever language the account is in.",
+              True: "Answer only in Hindi (Devanagari), whatever language the account is in."}
+
+
+class FitExplainer:
+    def __init__(self, client, model: str):
+        self.client, self.model = client, model
+
+    def explain(self, story: str, ref: str, lang: str) -> FitExplanation:
+        canon = _canon(ref)
+        if canon is None:
+            raise KeyError(ref)
+        section = corpus.get(canon)
+        language = "Hindi" if lang == "hi" else "English"
+        system = _EXPLAIN_SYSTEM + "\n" + _ANSWER_IN[lang == "hi"]
+        user = (f"Section {canon}: {section.heading}\n{section.text}\n\n"
+                f"Language: {language}. Write every field in {language}.\nClient's account:\n{story}")
+        raw, usage = parse_with_usage(self.client, self.model, system, user, FitExplanation,
+                                      reasoning_effort="low", max_completion_tokens=2500)
+        out = clean_explanation(raw)
+        log.info("explain %s: %d ingredients, %d questions, $%.5f", canon, len(out.ingredients), len(out.ask_client),
+                 usage.cost_usd())
+        return out
