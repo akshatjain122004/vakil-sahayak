@@ -8,7 +8,7 @@ Hindi-first, voice-first AI assistant for district-court advocates in India. An 
 
 1. Read **`BUILD_PLAN.md`**. It has phases, task status, "Next task", completion requirements and the decision log.
 2. For the task you're on, read its section in the **detailed plan**, which has exact interfaces, test cases and commands. The **spec** is the authority when the two disagree.
-   - v2.0 (current): spec `docs/superpowers/specs/2026-12-19-section-finder-design.md`, plan `docs/superpowers/plans/2026-12-19-section-finder.md` (written once the spec is approved).
+   - v2.0 (current): spec `docs/superpowers/specs/2026-12-19-section-finder-design.md`, plan `docs/superpowers/plans/2026-12-19-section-finder.md` (spec approved 2026-12-19).
    - v1.0 (released): spec `docs/superpowers/specs/2026-12-09-advocate-assistant-design.md`, plan `docs/superpowers/plans/2026-12-09-vakil-sahayak.md`. Still governs whatever v2.0 doesn't change.
 3. `main` is the released, deployed branch (Render auto-deploys it). v2.0 work is on `feat/v2-section-finder`. Do new work on a feature branch and merge into `main` only with the owner's go-ahead. Run `git log --oneline | head` to see where things stand.
 

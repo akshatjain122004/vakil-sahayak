@@ -8,7 +8,7 @@ Deployed free on Render + Neon + cron-job.org.
 | Version | Scope | Phases | Branch | Status |
 |---|---|---|---|---|
 | **1.0** | MVP: voice → draft, deadlines, cases, briefing, Telegram, IPC → BNS | 1–7 | merged into `main` | ✅ Released 2026-12-19 (demo video pending) |
-| **2.0** | Section finder: describe a problem → suggested BNS / NI Act 138 sections with bare text and "explain fit" | 8–11 | `feat/v2-section-finder` | 🟡 Spec written, awaiting owner approval |
+| **2.0** | Section finder: describe a problem → suggested BNS / NI Act 138 sections with bare text and "explain fit" | 8–11 | `feat/v2-section-finder` | 🟡 Spec approved, plan written (2026-12-19) |
 
 **v1.0 documents**
 - Design spec: `docs/superpowers/specs/2026-12-09-advocate-assistant-design.md`
@@ -16,7 +16,7 @@ Deployed free on Render + Neon + cron-job.org.
 
 **v2.0 documents**
 - Design spec (the authority for v2.0): `docs/superpowers/specs/2026-12-19-section-finder-design.md`
-- Detailed task plan: `docs/superpowers/plans/2026-12-19-section-finder.md` (written after the spec is approved)
+- Detailed task plan: `docs/superpowers/plans/2026-12-19-section-finder.md`
 
 **Repo:** https://github.com/akshatjain122004/vakil-sahayak. `main` is the released, deployed branch. v2.0 work happens on `feat/v2-section-finder`.
 
@@ -41,7 +41,7 @@ This file tracks status. **Update it at the end of every task** (see "How to upd
 | 10 | Section finder web | 25–26 | ⬜ Not started |
 | 11 | v2.0 review & release | — | ⬜ Not started |
 
-**Next task:** owner approves the v2.0 spec → write the detailed plan (`docs/superpowers/plans/2026-12-19-section-finder.md`) → Task 20. Still open from v1.0: record the demo video.
+**Next task:** Task 20 (bare-act corpus), once the owner reviews the plan and picks how it's executed. Still open from v1.0: record the demo video.
 **Test suite:** 313 passing (`uv run pytest -q`), as of the merge to `main` (2026-12-19).
 **Live:** https://vakil-sahayak.onrender.com (`/healthz` → `{"ok":true}`, checked 2026-12-10).
 
