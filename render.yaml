@@ -5,7 +5,7 @@ services:
     runtime: docker
     plan: free
     region: singapore
-    branch: feat/mvp
+    branch: main
     healthCheckPath: /healthz
     autoDeploy: true
     envVars:

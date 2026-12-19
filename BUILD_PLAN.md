@@ -23,8 +23,8 @@ This file tracks status. **Update it at the end of every task** (see "How to upd
 | 6 | Telegram voice & launch | 18–19 | ✅ Complete |
 | 7 | Final review & release | — | 🟡 In progress |
 
-**Next task:** Phase 7: owner's go-ahead to merge `feat/mvp` into `main` (switch `render.yaml` to `main`), deploy, record the demo video.
-**Test suite:** 313 passing (`uv run pytest -q`), as of the Phase 7 review fixes (2026-12-10).
+**Next task:** Phase 7: record the demo video. `feat/mvp` was merged into `main` and deployed on 2026-12-19.
+**Test suite:** 313 passing (`uv run pytest -q`), as of the merge to `main` (2026-12-19).
 **Live:** https://vakil-sahayak.onrender.com (`/healthz` → `{"ok":true}`, checked 2026-12-10).
 
 Legend: ✅ complete · 🟡 in progress · ⬜ not started · ⛔ blocked
@@ -136,7 +136,8 @@ A task is complete only when **all** of these are true:
 - [x] A whole-branch code review by a fresh reviewer, covering the detailed plan's "Review Focus" section (2026-12-10).
 - [x] Critical and Important findings fixed, each with a test written first and the suite green (R1–R6, 2026-12-10).
 - [x] Minor findings recorded below under "Deferred minors".
-- [ ] `feat/mvp` merged into `main` (only with the owner's approval), deployed, and the demo video recorded.
+- [x] `feat/mvp` merged into `main` with the owner's approval and deployed; `render.yaml` now deploys `main` (2026-12-19).
+- [ ] Demo video recorded.
 - [ ] Stretch, only if time remains: CrPC→BNSS and Evidence Act→BSA tables.
 
 ### Whole-branch review (2026-12-10)
@@ -269,7 +270,7 @@ Each entry: what was decided, why, and the cost if wrong.
   - htmx is loaded from unpkg with no SRI, and no `hx-` attribute is used: remove it or pin it.
   - Two redirect sanitisers (`safe_next` in `pages.py`, `_local_path` in `workspace.py`); merge into one.
   - Bot: `/start` with no payload says "link expired" (should show help); a failed `send_document` is only logged, so the user never hears back.
-  - `render.yaml` deploys `branch: feat/mvp`; switch to `main` at merge.
+  - ~~`render.yaml` deploys `branch: feat/mvp`; switch to `main` at merge.~~ Done 2026-12-19.
   - The `/w/{token}` master token appears in URL paths, so it reaches uvicorn and Cloudflare access logs.
 - Phase 7 review, set aside by the reviewer and confirmed as already ruled: national-only holiday calendar (logged; dates say "verify"), the uncounted other-language narrative (Task 16), Telegram voice costing 1 stt + 2 llm (Task 18), link tokens never rotating (Task 14), the in-memory rate limiter, webhook answering 200 before processing (spec §218), login CSRF through `/w/{token}` (demo data only), per-workspace quotas bypassed with fresh cookies (the global cap bounds spend; R5 now bounds storage), notice date fixed to creation day (Task 9), legal accuracy of templates and the BNS table (advocate review).
 

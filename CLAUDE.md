@@ -6,14 +6,14 @@ Hindi-first, voice-first AI assistant for district-court advocates in India. An 
 
 1. Read **`BUILD_PLAN.md`**. It has phases, task status, "Next task", completion requirements and the decision log.
 2. For the task you're on, read its section in the **detailed plan**, `docs/superpowers/plans/2026-12-09-vakil-sahayak.md`, which has exact interfaces, test cases and commands. The **spec**, `docs/superpowers/specs/2026-12-09-advocate-assistant-design.md`, is the authority when the two disagree.
-3. Work on branch `feat/mvp`. Run `git log --oneline | head` to see where things stand.
+3. `main` is the released, deployed branch (Render auto-deploys it). Do new work on a feature branch and merge into `main` only with the owner's go-ahead. Run `git log --oneline | head` to see where things stand.
 
 ## End of every task (required)
 
 1. Check the task against the **Definition of done** in `BUILD_PLAN.md`: TDD, named tests, full suite green, Expected lines checked, safety invariants intact.
 2. **Update `BUILD_PLAN.md`**: the task's status and date, the phase status, "Next task", the test count, and the decision log for any deviation. This includes fixes and changes made **outside** a numbered task (post-deploy fixes, owner requests).
 3. **Update this `CLAUDE.md`** when the task adds a module, route, command, env var or a new gotcha. Commit both docs with the code, not later.
-4. Commit (the plan's message, ending with the co-author line) and `git push origin feat/mvp`.
+4. Commit (the plan's message, ending with the co-author line) and push the working branch.
 5. If you're using the superpowers executing-plans workflow, also append to the local ledger `.superpowers/sdd/2026-12-09-vakil-sahayak/progress.md`. It's git-ignored and local only; `BUILD_PLAN.md` is the shared record.
 
 ## Commands
@@ -28,7 +28,7 @@ uv run python scripts/set_webhook.py https://vakil-sahayak.onrender.com   # poin
 TEST_DATABASE_URL=<neon url> uv run pytest tests/routes -q   # suite on Postgres: DROPS ALL TABLES, never use a DB with real data
 ```
 
-**Deployed:** https://vakil-sahayak.onrender.com (Render free, Docker, `render.yaml`), Neon Postgres, cron-job.org. Deploy steps are in `README.md`.
+**Deployed:** https://vakil-sahayak.onrender.com (Render free, Docker, `render.yaml`, deploys branch `main`), Neon Postgres, cron-job.org. Deploy steps are in `README.md`.
 
 `.env` holds the real keys and is git-ignored. `.env.example` lists every variable. ffmpeg must be installed (`ffmpeg`/`ffprobe` on PATH).
 

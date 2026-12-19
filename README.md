@@ -125,7 +125,7 @@ Tables are created on startup (`create_all`); there are no migrations.
 ### 2. App: Render
 
 1. Render → **New → Blueprint** → this repository. `render.yaml` defines one free Docker web service
-   (`/healthz` health check, Singapore, branch `feat/mvp`).
+   (`/healthz` health check, Singapore, branch `main`).
 2. Fill in the environment variables:
 
 | Variable | Value |
