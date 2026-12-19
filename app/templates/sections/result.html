@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Section finder{% endblock %}
+{% block content %}
+<a class="link" href="/sections">← {{ t("New search", "नई खोज") }}</a>
+<h1>{{ t("Suggested sections", "सुझाई गई धाराएँ") }}</h1>
+<p class="verify">{{ t("Suggestions — verify against the bare act", "सुझाव — मूल अधिनियम से जाँच लें") }}</p>
+{% include "drafts/_error.html" %}
+
+<details class="story">
+  <summary>{{ t("The problem as described", "बताई गई समस्या") }}</summary>
+  <p class="transcript">{{ q.story }}</p>
+</details>
+
+{% if result.legal_points %}
+<h2>{{ t("Legal points", "विधिक बिंदु") }}</h2>
+<ul class="points">
+  {% for p in result.legal_points %}<li>{{ p }}</li>{% endfor %}
+</ul>
+{% endif %}
+
+{% if result.no_match or not rows %}
+<p class="notice" role="status">{{ t("No confident match. This may be a civil matter, or more facts are needed.",
+                                     "कोई स्पष्ट धारा नहीं मिली। यह दीवानी मामला हो सकता है, या और तथ्य चाहिए।") }}</p>
+{% else %}
+<ol class="ruled finds">
+  {% for row in rows %}
+  <li class="find" id="fit-{{ row.n }}">
+    <p class="find-head"><span class="find-ref">{{ row.c.ref }}</span> <span class="title">{{ row.c.heading }}</span></p>
+    {% if row.c.reason %}<p class="find-reason">{{ row.c.reason }}</p>{% endif %}
+    <details class="bare">
+      <summary>{{ t("Bare text", "मूल पाठ") }}</summary>
+      <p class="bare-text">{{ row.section.text }}</p>
+    </details>
+    <div id="fit-{{ row.n }}-body">
+      {% if row.explanation %}
+        {% with explanation=row.explanation, error=None, n=row.n %}{% include "sections/_explain.html" %}{% endwith %}
+      {% else %}
+      <form method="post" action="/sections/{{ q.id }}/explain"
+            hx-post="/sections/{{ q.id }}/explain" hx-target="#fit-{{ row.n }}-body" hx-swap="innerHTML"
+            hx-disabled-elt="find button">
+        <input type="hidden" name="ref" value="{{ row.c.ref }}">
+        <button type="submit" class="secondary small">{{ tt("Explain fit", "उपयुक्तता समझाएँ") }}
+          <span class="htmx-indicator">…</span></button>
+      </form>
+      {% endif %}
+    </div>
+  </li>
+  {% endfor %}
+</ol>
+{% endif %}
+
+<p class="verify">{{ t("Suggestion — not legal advice", "सुझाव — विधिक सलाह नहीं") }}</p>
+<p class="hint">{{ t("Bare text: Bharatiya Nyaya Sanhita, 2023 and Negotiable Instruments Act, 1881 (India Code).",
+                     "मूल पाठ: भारतीय न्याय संहिता, 2023 और परक्राम्य लिखत अधिनियम, 1881 (इंडिया कोड)।") }}</p>
+{% endblock %}

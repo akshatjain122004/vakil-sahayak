@@ -38,11 +38,11 @@ This file tracks status. **Update it at the end of every task** (see "How to upd
 | **v2.0** | | | |
 | 8 | Corpus & test set | 20–22 | ✅ Complete |
 | 9 | Finder engine | 23–24 | ✅ Complete |
-| 10 | Section finder web | 25–26 | ⬜ Not started |
+| 10 | Section finder web | 25–26 | 🟡 Task 25 done |
 | 11 | v2.0 review & release | — | ⬜ Not started |
 
-**Next task:** Task 25 (`/sections` web page, `FinderQuery` storage, htmx explain). v2.0 runs inline (owner chose "native" execution, 2026-12-19). Still open from v1.0: record the demo video.
-**Test suite:** 378 passing (`uv run pytest -q`), after Task 24 (2026-12-20).
+**Next task:** Task 26 (accuracy figure, home link, README, phone check). Pending from Task 25: run `tests/routes` on an empty Postgres (Docker was not running). v2.0 runs inline (owner chose "native" execution, 2026-12-19). Still open from v1.0: record the demo video.
+**Test suite:** 397 passing (`uv run pytest -q`), after Task 25 (2026-12-20).
 **Live:** https://vakil-sahayak.onrender.com (`/healthz` → `{"ok":true}`, checked 2026-12-10).
 
 Legend: ✅ complete · 🟡 in progress · ⬜ not started · ⛔ blocked
@@ -206,13 +206,13 @@ Spec: `docs/superpowers/specs/2026-12-19-section-finder-design.md`. Owner's deci
 | 23 | Shortlist step `app/sections/finder.py` (`Shortlister`): cached index prompt, low reasoning effort, unknown refs dropped, no-match / civil hint | Fake-based tests for validation and no-match; real-API check records token usage; baseline + tuned scores logged in the decision log | ✅ 2026-12-20: prompt s1 on all 46 cases: main-section hit 86%, recall@5 78%, exact sub-section 27%, no-match 90% (all targets met, no tuning needed); ≈ $0.0017 per shortlist call with caching; recorded in `app/data/finder_eval.json` |
 | 24 | Explain-fit step (`FitExplainer`): ingredients met / unclear / not met, 2–4 client questions, UI language, `strip_citations` | Fake-based tests incl. citation stripping and Hindi; 10 real explanations read against the bare text | ✅ 2026-12-20: `FitExplainer` + `clean_explanation`; 10 live explanations (5 English, 5 Hindi) read by hand: no citations, no invented facts, statuses defensible; prompt fixed twice (output language, invented ingredients), re-checked live; ≈ $0.0035 per explanation |
 
-## Phase 10 — Section finder web ⬜
+## Phase 10 — Section finder web 🟡
 
 **Phase exit criteria:** on the live site (phone), type or dictate a problem → candidates with bare text → "explain fit" works; reload doesn't charge again; quota and LLM-down paths show v1 messages; another workspace's query is 404.
 
 | # | Task | Completion requirements | Status |
 |---|---|---|---|
-| 25 | `FinderQuery` table; `GET/POST /sections`, `GET /sections/{id}`, HTMX `POST /sections/{id}/explain` (htmx pinned with SRI or self-hosted); dictation via `/drafts/transcribe`; quotas and rate limit | Route tests: workspace scoping, quota refusal, cached explanation not re-charged, labels present, no unknown refs rendered | ⬜ |
+| 25 | `FinderQuery` table; `GET/POST /sections`, `GET /sections/{id}`, HTMX `POST /sections/{id}/explain` (htmx pinned with SRI or self-hosted); dictation via `/drafts/transcribe`; quotas and rate limit | Route tests: workspace scoping, quota refusal, cached explanation not re-charged, labels present, no unknown refs rendered | ✅ 2026-12-20 (Postgres run pending): pages, `FinderQuery`, self-hosted htmx 2.0.4, shared `_recorder.html`; 19 route tests on fakes; local real-API check: shortlist → explain (4 s) → second click from cache (0.01 s) → reload shows it, 2 llm counted, story absent from the server log |
 | 26 | Accuracy figure on the page, home link, README section, docs; real-phone check | Figure matches the last full scoring run; checklist passes on Android Chrome | ⬜ |
 
 ## Phase 11 — v2.0 review & release ⬜
@@ -340,6 +340,12 @@ Each entry: what was decided, why, and the cost if wrong.
 | 24 | Prompt fix 3: the client may be the victim or the accused; elements are tested against whoever the account says did the act. c01 (BNS 340, a forged policy the client himself presented) still weighs the client, but now says it "points toward the agent". Left there | The real fault is the shortlist ranking 340 over 318 for that story; more prompt work costs money for one case | An explanation may read the client as the offender when the shortlisted section fits the other party |
 | 24 | `explain` canonicalises the ref with the shortlist's `_canon` and raises `KeyError` before any API call for an unknown ref | Callers validate first; a stray ref never costs money | None |
 | 24 | Task 24 spend $0.062 (10 explanations + 7 re-checks). v2.0 testing so far ≈ $0.15 of the $1 target | Cost discipline | None |
+| 25 | htmx 2.0.4 self-hosted at `app/static/htmx.min.js` (sha256 e209dda5…fb447, identical from unpkg and the npm tarball); unpkg removed from `base.html` | Spec: pin or self-host; self-hosting needs no SRI upkeep | Upgrades are manual |
+| 25 | An htmx explain request that hits the quota or LLM-down returns the message partial with **status 200** (a plain POST gets the full page with 429/503) | htmx 2 does not swap 4xx/5xx responses, so the message would never appear | None |
+| 25 | The finder reuses v1's `LLM_DOWN` text ("The drafting service is unavailable…"), imported from `app.routes.drafts` | Brief: reuse v1 messages | The word "drafting" on the finder page |
+| 25 | Explain accepts only a ref exactly as stored in the query's shortlist (canonical `BNS 318(4)`); other spellings 404 | The page only ever posts stored refs; a forged ref costs nothing | None |
+| 25 | The new page reuses `drafts/_transcript.html` (label "Facts (edit freely)") so the recorder's `/drafts/transcribe` swap works unchanged | `record.js` stays as is (brief) | The placeholder example is about a cheque |
+| 25 | Postgres run of `tests/routes` not done: Docker daemon not running, and creating a Neon branch needs the owner's OK | Owner's account, outward action | `finder_queries` untested on Postgres until run (all columns are plain int/str/datetime) |
 | 22 | Cache file is rewritten after each paid call, and cached cases are still scored after the cap is hit | A crash or the cap never throws away an answer already paid for | None |
 
 ## Deferred minors

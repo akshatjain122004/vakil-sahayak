@@ -1,4 +1,4 @@
-"""Spend caps (per workspace and global, per IST day) and a per-IP rate limit for drafting POSTs."""
+"""Spend caps (per workspace and global, per IST day) and a per-IP rate limit for drafting and finder POSTs."""
 import time
 from collections import deque
 from datetime import date
@@ -118,7 +118,7 @@ TOO_MANY_WORKSPACES_HTML = TOO_MANY_HTML.replace(
 
 def rate_limit_middleware(limiter: RateLimiter):
     async def middleware(request, call_next):
-        if request.method == "POST" and request.url.path.startswith("/drafts"):
+        if request.method == "POST" and request.url.path.startswith(("/drafts", "/sections")):
             if not limiter.allow(client_ip(request)):
                 return HTMLResponse(TOO_MANY_HTML, status_code=429)
         return await call_next(request)

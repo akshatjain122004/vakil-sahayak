@@ -106,3 +106,15 @@ class ChatDraftChoice(SQLModel, table=True):
     chat_id: int = Field(sa_column=Column(BigInteger, primary_key=True, autoincrement=False))
     doc_type: str
     chosen_at: datetime = Field(default_factory=utcnow)
+
+
+class FinderQuery(SQLModel, table=True):
+    """One section-finder question and its stored answers, so a reload never pays twice."""
+    __tablename__ = "finder_queries"
+    id: int | None = Field(default=None, primary_key=True)
+    advocate_id: int = Field(foreign_key="advocate.id", index=True)
+    created_at: datetime = Field(default_factory=utcnow)
+    language: str
+    story: str
+    shortlist_json: str
+    explanations_json: str = "{}"   # canonical ref → FitExplanation JSON

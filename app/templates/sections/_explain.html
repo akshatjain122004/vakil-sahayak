@@ -1,0 +1,25 @@
+{% if error %}
+<p class="alert" role="alert">{{ t(error[0], error[1]) }}</p>
+{% elif explanation %}
+<div class="fit">
+  <p class="fit-summary">{{ explanation.summary }}</p>
+  {% if explanation.ingredients %}
+  <ul class="ingredients">
+    {% for i in explanation.ingredients %}
+    <li class="ing ing-{{ i.status }}">
+      <span class="ing-status">{% if i.status == "met" %}{{ tt("Met", "पूरा") }}{% elif i.status == "unclear" %}{{ tt("Unclear", "अस्पष्ट") }}{% else %}{{ tt("Not met", "पूरा नहीं") }}{% endif %}</span>
+      <span class="ing-name">{{ i.ingredient }}</span>
+      <span class="meta">{{ i.basis }}</span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
+  {% if explanation.ask_client %}
+  <p class="label">{{ t("Ask the client", "मुवक्किल से पूछें") }}</p>
+  <ol class="asks">
+    {% for q in explanation.ask_client %}<li>{{ q }}</li>{% endfor %}
+  </ol>
+  {% endif %}
+  <p class="verify">{{ t("Suggestion — not legal advice", "सुझाव — विधिक सलाह नहीं") }}</p>
+</div>
+{% endif %}
