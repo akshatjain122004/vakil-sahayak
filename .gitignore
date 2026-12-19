@@ -4,3 +4,4 @@ dev.db
 __pycache__/
 *.pyc
 .superpowers/
+evals/section_finder/.cache.json

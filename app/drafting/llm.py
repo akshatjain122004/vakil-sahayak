@@ -6,6 +6,7 @@ passed through strip_citations before use.
 """
 import json
 import re
+from dataclasses import dataclass
 from datetime import date
 
 import openai
@@ -17,6 +18,23 @@ from app.drafting.doctypes import DOC_TYPES, FIELD_LABELS
 
 class LLMUnavailable(Exception):
     pass
+
+
+# gpt-5.4-mini list prices, US$ per token
+PRICE_INPUT = 0.75e-6
+PRICE_CACHED = 0.075e-6
+PRICE_OUTPUT = 4.50e-6
+
+
+@dataclass(frozen=True)
+class TokenUsage:
+    """Tokens one call used. `input` includes `cached` (OpenAI's prompt_tokens / cached_tokens)."""
+    input: int
+    cached: int
+    output: int
+
+    def cost_usd(self) -> float:
+        return (self.input - self.cached) * PRICE_INPUT + self.cached * PRICE_CACHED + self.output * PRICE_OUTPUT
 
 
 _CITATION = re.compile(
