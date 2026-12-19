@@ -32,7 +32,7 @@ uv run python scripts/set_webhook.py https://vakil-sahayak.onrender.com   # poin
 TEST_DATABASE_URL=<neon url> uv run pytest tests/routes -q   # suite on Postgres: DROPS ALL TABLES, never use a DB with real data
 # v2.0:
 uv run python scripts/build_sections.py --bns <a2023-45.pdf>   # BNS PDF → app/data/sections.json (one-off, dev dep pypdf)
-uv run python scripts/eval_section_finder.py --subset 10 --max-usd 0.25   # score the finder; PAID, cached (evals/section_finder/.cache.json), capped; --record on the full set writes app/data/finder_eval.json; needs Task 23's finder
+uv run python scripts/eval_section_finder.py --subset 10 --max-usd 0.25   # score the finder; PAID, cached (evals/section_finder/.cache.json), capped; --record on the full set writes app/data/finder_eval.json
 ```
 
 **Deployed:** https://vakil-sahayak.onrender.com (Render free, Docker, `render.yaml`, deploys branch `main`), Neon Postgres, cron-job.org. Deploy steps are in `README.md`.
@@ -58,10 +58,10 @@ app/
   bns/         mapper.py                          ← IPC→BNS lookup over data/ipc_bns.json
   messaging/   messages.py notifier.py telegram_bot.py
   services/    drafts.py hearings.py briefing.py
-  sections/    corpus.py evaluate.py (finder.py planned) ← v2.0: bare-act corpus over data/sections.json; refs "BNS 318(4)" / "NI 138"; evaluate = scoring + cache + cap
+  sections/    corpus.py finder.py evaluate.py      ← v2.0: bare-act corpus over data/sections.json; refs "BNS 318(4)" / "NI 138"; finder = Shortlister + clean_shortlist; evaluate = scoring + cache + cap
   routes/      pages.py drafts.py cases.py bns.py jobs.py telegram.py
   templates/   *.html, drafts/<doc_type>/<lang>.txt.j2
-  data/        court_holidays.json ipc_bns.json sections.json
+  data/        court_holidays.json ipc_bns.json sections.json finder_eval.json (measured accuracy, written by eval --record)
 evals/        section_finder/cases.jsonl README.md ← v2.0: 46-case test set from judgments (validated by tests/sections/test_cases_file.py)
 scripts/       poll_telegram.py set_webhook.py build_sections.py eval_section_finder.py
 Dockerfile render.yaml
@@ -89,6 +89,7 @@ tests/         mirrors app/
 
 ## Gotchas learned so far
 
+- **Shortlister (v2.0):** `app/sections/finder.py`. System prompt = rules + `corpus.index_text()` (fixed, so OpenAI's prompt cache serves it; the first call shows cached 0); story goes last in the user message. Any prompt change must bump `PROMPT_VERSION`, or the eval cache serves old answers. All OpenAI calls go through `parse_with_usage` in `app/drafting/llm.py` (`opts` such as `reasoning_effort="low"`, `max_completion_tokens` pass straight through; gpt-5.4-mini accepts both). Tests use `FakeShortlister` (tests/drafting/fakes.py). Measured: ≈ $0.002 per shortlist.
 - **Token cost:** `app/drafting/llm.py` holds `TokenUsage` (`input` includes `cached`) and the gpt-5.4-mini price constants; `cost_usd()` is the only place prices live.
 - **v2.0 cost discipline (owner's order):** testing must stay under about $1 of API spend. Unit and route tests use fakes. The scoring script caches responses and stops at `--max-usd`. Tune on `--subset 10` and run the full set only at milestones. Use low reasoning effort, and generate explanations only on request.
 

@@ -77,19 +77,35 @@ def strip_citations(text: str) -> str:
     return "\n".join(lines).strip()
 
 
-def _parse(client, model: str, system: str, user: str, response_format: type[BaseModel]) -> BaseModel:
+def _usage(completion) -> TokenUsage:
+    u = getattr(completion, "usage", None)
+    if u is None:
+        return TokenUsage(0, 0, 0)
+    details = getattr(u, "prompt_tokens_details", None)
+    return TokenUsage(input=u.prompt_tokens or 0, cached=(getattr(details, "cached_tokens", 0) or 0),
+                      output=u.completion_tokens or 0)
+
+
+def parse_with_usage(client, model: str, system: str, user: str, response_format: type[BaseModel],
+                     **opts) -> tuple[BaseModel, TokenUsage]:
+    """One structured-output call; `opts` (reasoning_effort, max_completion_tokens) go straight to the API."""
     try:
         completion = client.chat.completions.parse(
             model=model,
             messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
             response_format=response_format,
+            **opts,
         )
     except openai.APIError as e:  # timeouts, connection errors, HTTP errors
         raise LLMUnavailable(str(e)) from e
     message = completion.choices[0].message
     if getattr(message, "refusal", None) or message.parsed is None:
         raise LLMUnavailable("model returned no parsed output")
-    return message.parsed
+    return message.parsed, _usage(completion)
+
+
+def _parse(client, model: str, system: str, user: str, response_format: type[BaseModel]) -> BaseModel:
+    return parse_with_usage(client, model, system, user, response_format)[0]
 
 
 _EXTRACT_SYSTEM = """You extract facts for an Indian legal document from an advocate's dictation.
