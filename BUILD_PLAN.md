@@ -41,7 +41,7 @@ This file tracks status. **Update it at the end of every task** (see "How to upd
 | 10 | Section finder web | 25–26 | 🟡 Task 25 done |
 | 11 | v2.0 review & release | — | ⬜ Not started |
 
-**Next task:** Task 26 (accuracy figure, home link, README, phone check). Pending from Task 25: run `tests/routes` on an empty Postgres (Docker was not running). v2.0 runs inline (owner chose "native" execution, 2026-12-19). Still open from v1.0: record the demo video.
+**Next task:** Task 26 (accuracy figure, home link, README, phone check). v2.0 runs inline (owner chose "native" execution, 2026-12-19). Still open from v1.0: record the demo video.
 **Test suite:** 397 passing (`uv run pytest -q`), after Task 25 (2026-12-20).
 **Live:** https://vakil-sahayak.onrender.com (`/healthz` → `{"ok":true}`, checked 2026-12-10).
 
@@ -212,7 +212,7 @@ Spec: `docs/superpowers/specs/2026-12-19-section-finder-design.md`. Owner's deci
 
 | # | Task | Completion requirements | Status |
 |---|---|---|---|
-| 25 | `FinderQuery` table; `GET/POST /sections`, `GET /sections/{id}`, HTMX `POST /sections/{id}/explain` (htmx pinned with SRI or self-hosted); dictation via `/drafts/transcribe`; quotas and rate limit | Route tests: workspace scoping, quota refusal, cached explanation not re-charged, labels present, no unknown refs rendered | ✅ 2026-12-20 (Postgres run pending): pages, `FinderQuery`, self-hosted htmx 2.0.4, shared `_recorder.html`; 19 route tests on fakes; local real-API check: shortlist → explain (4 s) → second click from cache (0.01 s) → reload shows it, 2 llm counted, story absent from the server log |
+| 25 | `FinderQuery` table; `GET/POST /sections`, `GET /sections/{id}`, HTMX `POST /sections/{id}/explain` (htmx pinned with SRI or self-hosted); dictation via `/drafts/transcribe`; quotas and rate limit | Route tests: workspace scoping, quota refusal, cached explanation not re-charged, labels present, no unknown refs rendered | ✅ 2026-12-20: pages, `FinderQuery`, self-hosted htmx 2.0.4, shared `_recorder.html`; 19 route tests on fakes; local real-API check: shortlist → explain (4 s) → second click from cache (0.01 s) → reload shows it, 2 llm counted, story absent from the server log; `tests/routes` 75/75 on Postgres 18 (throwaway Neon branch, deleted after) |
 | 26 | Accuracy figure on the page, home link, README section, docs; real-phone check | Figure matches the last full scoring run; checklist passes on Android Chrome | ⬜ |
 
 ## Phase 11 — v2.0 review & release ⬜
@@ -345,7 +345,7 @@ Each entry: what was decided, why, and the cost if wrong.
 | 25 | The finder reuses v1's `LLM_DOWN` text ("The drafting service is unavailable…"), imported from `app.routes.drafts` | Brief: reuse v1 messages | The word "drafting" on the finder page |
 | 25 | Explain accepts only a ref exactly as stored in the query's shortlist (canonical `BNS 318(4)`); other spellings 404 | The page only ever posts stored refs; a forged ref costs nothing | None |
 | 25 | The new page reuses `drafts/_transcript.html` (label "Facts (edit freely)") so the recorder's `/drafts/transcribe` swap works unchanged | `record.js` stays as is (brief) | The placeholder example is about a cheque |
-| 25 | Postgres run of `tests/routes` not done: Docker daemon not running, and creating a Neon branch needs the owner's OK | Owner's account, outward action | `finder_queries` untested on Postgres until run (all columns are plain int/str/datetime) |
+| 25 | Postgres check run on a throwaway Neon branch copied from production (owner approved, 2026-12-20): `tests/routes` 75 passed in 16 min; branch deleted afterwards, only `production` remains. Docker was not running | The tests drop all tables, so never on the production branch; the branch endpoint was checked against `.env` first | None |
 | 22 | Cache file is rewritten after each paid call, and cached cases are still scored after the cap is hit | A crash or the cap never throws away an answer already paid for | None |
 
 ## Deferred minors

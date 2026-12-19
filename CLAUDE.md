@@ -29,7 +29,7 @@ uv run pytest tests/deadlines -v          # one area
 uv run uvicorn app.main:app --reload      # dev server → http://localhost:8000
 uv run python scripts/poll_telegram.py    # local Telegram bot (deletes any webhook)
 uv run python scripts/set_webhook.py https://vakil-sahayak.onrender.com   # point the bot back at Render
-TEST_DATABASE_URL=<neon url> uv run pytest tests/routes -q   # suite on Postgres: DROPS ALL TABLES, never use a DB with real data
+TEST_DATABASE_URL=<neon url> uv run pytest tests/routes -q   # suite on Postgres: DROPS ALL TABLES, never use a DB with real data; use a throwaway Neon branch (~16 min over the network), delete it after
 # v2.0:
 uv run python scripts/build_sections.py --bns <a2023-45.pdf>   # BNS PDF → app/data/sections.json (one-off, dev dep pypdf)
 uv run python scripts/eval_section_finder.py --subset 10 --max-usd 0.25   # score the finder; PAID, cached (evals/section_finder/.cache.json), capped; --record on the full set writes app/data/finder_eval.json
