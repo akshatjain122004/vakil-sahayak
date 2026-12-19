@@ -36,13 +36,13 @@ This file tracks status. **Update it at the end of every task** (see "How to upd
 | 6 | Telegram voice & launch | 18–19 | ✅ Complete |
 | 7 | Final review & release | — | 🟡 Demo video pending |
 | **v2.0** | | | |
-| 8 | Corpus & test set | 20–22 | 🟡 Task 20 done |
+| 8 | Corpus & test set | 20–22 | 🟡 Tasks 20–21 done |
 | 9 | Finder engine | 23–24 | ⬜ Not started |
 | 10 | Section finder web | 25–26 | ⬜ Not started |
 | 11 | v2.0 review & release | — | ⬜ Not started |
 
-**Next task:** Task 21 (test set from judgments). v2.0 runs inline (owner chose "native" execution, 2026-12-19). Still open from v1.0: record the demo video.
-**Test suite:** 341 passing (`uv run pytest -q`), after Task 20 (2026-12-19).
+**Next task:** Task 22 (scoring script, tested on fakes). v2.0 runs inline (owner chose "native" execution, 2026-12-19). Still open from v1.0: record the demo video.
+**Test suite:** 346 passing (`uv run pytest -q`), after Task 21 (2026-12-20).
 **Live:** https://vakil-sahayak.onrender.com (`/healthz` → `{"ok":true}`, checked 2026-12-10).
 
 Legend: ✅ complete · 🟡 in progress · ⬜ not started · ⛔ blocked
@@ -194,7 +194,7 @@ Spec: `docs/superpowers/specs/2026-12-19-section-finder-design.md`. Owner's deci
 | # | Task | Completion requirements | Status |
 |---|---|---|---|
 | 20 | Bare-act corpus: `scripts/build_sections.py`, `app/data/sections.json`, `app/sections/corpus.py` (`load`, `get`, `index_text`, `known`) | Section count matches the act; about 10 sections match the PDF word for word; `known("BNS 318(4)")` true, `known("BNS 999")` false; index under 8k tokens | ✅ 2026-12-19: 358 BNS + NI 138; all 358 BNS sections match a second extractor (pdftotext) word for word, s.318 checked against the page image; index 23,849 chars |
-| 21 | Test set: `evals/section_finder/cases.jsonl` from Indian Kanoon judgments; IPC labels converted through `ipc_bns.json`, with missing IPC sections added from the official table | About 50 cases, each with source URL, court and year; stories rewritten with fictional names; labels are sections the court found made out; validator test: every expected ref is `known()` | ⬜ |
+| 21 | Test set: `evals/section_finder/cases.jsonl` from Indian Kanoon judgments; IPC labels converted through `ipc_bns.json`, with missing IPC sections added from the official table | About 50 cases, each with source URL, court and year; stories rewritten with fictional names; labels are sections the court found made out; validator test: every expected ref is `known()` | ✅ 2026-12-20: 46 cases (36 criminal, 10 civil; 23 Hinglish, 13 English, 10 Hindi) from 46 judgments; IPC 170 → BNS 204 added to `ipc_bns.json` |
 | 22 | Scoring script `scripts/eval_section_finder.py`: recall@5, main-section hit rate, no-match accuracy, section-level matching; response cache; `--max-usd`, `--subset` | Tested with a fake shortlister: metrics on a toy set, cache hit means no call, the cap stops the run | ⬜ |
 
 ## Phase 9 — Finder engine ⬜
@@ -319,6 +319,14 @@ Each entry: what was decided, why, and the cost if wrong.
 | 20 | BNS `text` omits the heading and starts after the dash; the PDF's line wrapping is joined into one paragraph per clause/sub-section/explanation/illustration; s.1(2)'s footnote marker and note dropped | Readable on a phone; the word-for-word check compares words, not line breaks | None |
 | 20 | `subsections` counts numbered paragraphs, so BNS 2's definition clauses count as (1)–(39) and `BNS 2(14)` is a valid ref | That is how BNS 2 is printed and cited | None |
 | 20 | pypdf (dev group) reads the PDF; the watermark, page numbers and the chapter/group headings listed in the Arrangement of Sections are dropped | Plan left the library to the implementer | None |
+| 21 | 46 cases, not 50: 36 criminal + 10 civil | Validator allows 45–60; each case needs a judgment whose upheld conviction can be read off the order | Fewer data points; the set can grow later |
+| 21 | Liability provisions (IPC 34 / BNS 3(5), IPC 149) are never labels | They extend liability, they don't describe the grievance | A model that suggests 3(5) gets no credit for it |
+| 21 | Only sections the last court upheld are labels; wholly acquitted cases are not used; where an order names only some convictions, only those are labels | Spec §5.5: what the court found made out | Some labels may be narrower than what an advocate would plead |
+| 21 | IPC 506 with the part unstated → BNS 351(2); Part II → 351(3) | The table splits 506 by part | Mislabel if a judgment's part is ambiguous |
+| 21 | Added IPC 170 → BNS 204 to `ipc_bns.json` from the CAPT table p.22 (checked against the page image), with a mapper test | Spec: a missing IPC section is added from the official table, not from memory | None |
+| 21 | Case `year` is the judgment's date; Delhi District Court judgments on indiankanoon.org/doc are accepted | Validator only needs an Indian Kanoon doc URL | None |
+| 21 | Language mix is 50/28/22 (Hinglish/English/Hindi), not the targeted 60/20/20 | Stories were written to fit each judgment; all three languages are present | Hinglish slightly under-tested |
+| 21 | Cases needing an IPC section absent from the table (e.g. 294(b)) were skipped instead of extending the table further | Keep table additions to the minimum the set needs | None |
 
 ## Deferred minors
 

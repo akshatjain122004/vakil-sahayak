@@ -63,7 +63,7 @@ app/
   routes/      pages.py drafts.py cases.py bns.py jobs.py telegram.py
   templates/   *.html, drafts/<doc_type>/<lang>.txt.j2
   data/        court_holidays.json ipc_bns.json sections.json
-evals/        section_finder/cases.jsonl          ← v2.0 (planned): test set from judgments
+evals/        section_finder/cases.jsonl README.md ← v2.0: 46-case test set from judgments (validated by tests/sections/test_cases_file.py)
 scripts/       poll_telegram.py set_webhook.py build_sections.py
 Dockerfile render.yaml
 tests/         mirrors app/
@@ -93,6 +93,7 @@ tests/         mirrors app/
 - **v2.0 cost discipline (owner's order):** testing must stay under about $1 of API spend. Unit and route tests use fakes. The scoring script caches responses and stops at `--max-usd`. Tune on `--subset 10` and run the full set only at milestones. Use low reasoning effort, and generate explanations only on request.
 
 - **Bare acts (v2.0):** India Code moved to indiacode.gov.in (a DSpace 7 app); old indiacode.nic.in links 404. Find PDFs with its REST API: `/server/api/discover/search/objects?query=dc.title:"…"&dsoType=ITEM`, then the item's `ORIGINAL` bundle → bitstreams → `content`. Pick the item whose state is CENTRAL. `sections.json` is generated: rebuild with `build_sections.py`, don't hand-edit (NI 138 lives as a constant in the script).
+- **Test set (v2.0):** `evals/section_finder/cases.jsonl` labels are the sections a court upheld, converted IPC→BNS only through `ipc_bns.json`. A case that needs an IPC section missing from the table means adding that row from the CAPT PDF, with a `tests/bns/test_mapper.py` case. Indian Kanoon search only works with quoted phrases (long unquoted queries return junk) and returns occasional 502s.
 - **Sarvam** sync STT rejects audio over **30 s** (HTTP 400), so audio is split into 25 s chunks. Model `saarika:v2.5`, header `api-subscription-key`, response field `transcript`.
 - **OpenAI** model is `gpt-5.4-mini` (env `OPENAI_MODEL`). Use `client.chat.completions.parse(..., response_format=PydanticModel)`. Don't pass `temperature`.
 - **SQLite reuses ids** after a delete, so compare workspaces by `token` in tests.

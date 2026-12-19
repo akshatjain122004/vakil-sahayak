@@ -14,6 +14,7 @@ REQUIRED = ["34", "120B", "302", "304", "304B", "307", "323", "324", "325", "326
     ("IPC 420", "318(4)"), ("302", "103(1)"), ("498-A", "85"), ("धारा 379", "303(2)"),
     ("IPC 498-A", "85"), ("498a", "85"), ("धारा 420", "318(4)"), ("Section 120-B", "61(2)"),
     ("sec. 304B", "80"), ("u/s 34", "3(5)"), ("  ipc  506 ", "351(2)/(3)"),
+    ("IPC 170", "204"),   # added for the section finder test set (Task 21), CAPT table p.22
 ])
 def test_lookup(query, bns):
     assert lookup_ipc(query).bns == bns
