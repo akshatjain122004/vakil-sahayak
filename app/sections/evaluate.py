@@ -12,6 +12,15 @@ from pathlib import Path
 from app.sections.corpus import section_key
 
 TOP_K = 5
+EVAL_FILE = Path(__file__).resolve().parent.parent / "data" / "finder_eval.json"
+
+
+def load_eval() -> dict | None:
+    """The recorded full-set figures (scripts/eval_section_finder.py --record), or None if never recorded."""
+    try:
+        return json.loads(EVAL_FILE.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return None
 
 
 @dataclass

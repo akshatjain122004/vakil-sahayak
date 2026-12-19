@@ -58,7 +58,7 @@ app/
   bns/         mapper.py                          ← IPC→BNS lookup over data/ipc_bns.json
   messaging/   messages.py notifier.py telegram_bot.py
   services/    drafts.py hearings.py briefing.py
-  sections/    corpus.py finder.py evaluate.py      ← v2.0: bare-act corpus over data/sections.json; refs "BNS 318(4)" / "NI 138"; finder = Shortlister + clean_shortlist, FitExplainer + clean_explanation; evaluate = scoring + cache + cap
+  sections/    corpus.py finder.py evaluate.py      ← v2.0: bare-act corpus over data/sections.json; refs "BNS 318(4)" / "NI 138"; finder = Shortlister + clean_shortlist, FitExplainer + clean_explanation; evaluate = scoring + cache + cap + load_eval (accuracy line on the pages)
   routes/      pages.py drafts.py cases.py bns.py jobs.py telegram.py sections.py
   templates/   *.html, drafts/<doc_type>/<lang>.txt.j2, sections/ (new, result, _explain), _recorder.html (shared mic widget)
   data/        court_holidays.json ipc_bns.json sections.json finder_eval.json (measured accuracy, written by eval --record)

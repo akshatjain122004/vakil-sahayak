@@ -41,8 +41,8 @@ This file tracks status. **Update it at the end of every task** (see "How to upd
 | 10 | Section finder web | 25–26 | 🟡 Task 25 done |
 | 11 | v2.0 review & release | — | ⬜ Not started |
 
-**Next task:** Task 26 (accuracy figure, home link, README, phone check). v2.0 runs inline (owner chose "native" execution, 2026-12-19). Still open from v1.0: record the demo video.
-**Test suite:** 397 passing (`uv run pytest -q`), after Task 25 (2026-12-20).
+**Next task:** Task 26 step 6: the owner's phone check (Android Chrome: type and dictate a Hinglish problem, open bare text, explain fit, Hindi toggle) on a local tunnel or preview deploy. Then Phase 11 (v2.0 review & release). v2.0 runs inline (owner chose "native" execution, 2026-12-19). Still open from v1.0: record the demo video.
+**Test suite:** 401 passing (`uv run pytest -q`), after Task 26 (2026-12-20).
 **Live:** https://vakil-sahayak.onrender.com (`/healthz` → `{"ok":true}`, checked 2026-12-10).
 
 Legend: ✅ complete · 🟡 in progress · ⬜ not started · ⛔ blocked
@@ -213,7 +213,7 @@ Spec: `docs/superpowers/specs/2026-12-19-section-finder-design.md`. Owner's deci
 | # | Task | Completion requirements | Status |
 |---|---|---|---|
 | 25 | `FinderQuery` table; `GET/POST /sections`, `GET /sections/{id}`, HTMX `POST /sections/{id}/explain` (htmx pinned with SRI or self-hosted); dictation via `/drafts/transcribe`; quotas and rate limit | Route tests: workspace scoping, quota refusal, cached explanation not re-charged, labels present, no unknown refs rendered | ✅ 2026-12-20: pages, `FinderQuery`, self-hosted htmx 2.0.4, shared `_recorder.html`; 19 route tests on fakes; local real-API check: shortlist → explain (4 s) → second click from cache (0.01 s) → reload shows it, 2 llm counted, story absent from the server log; `tests/routes` 75/75 on Postgres 18 (throwaway Neon branch, deleted after) |
-| 26 | Accuracy figure on the page, home link, README section, docs; real-phone check | Figure matches the last full scoring run; checklist passes on Android Chrome | ⬜ |
+| 26 | Accuracy figure on the page, home link, README section, docs; real-phone check | Figure matches the last full scoring run; checklist passes on Android Chrome | 🟡 2026-12-20: accuracy line ("Tested on 46 cases from published judgments: main section in the top 5 in 86%") on both finder pages via `load_eval()`, home link, README; **phone check pending (owner)** |
 
 ## Phase 11 — v2.0 review & release ⬜
 
@@ -346,6 +346,8 @@ Each entry: what was decided, why, and the cost if wrong.
 | 25 | Explain accepts only a ref exactly as stored in the query's shortlist (canonical `BNS 318(4)`); other spellings 404 | The page only ever posts stored refs; a forged ref costs nothing | None |
 | 25 | The new page reuses `drafts/_transcript.html` (label "Facts (edit freely)") so the recorder's `/drafts/transcribe` swap works unchanged | `record.js` stays as is (brief) | The placeholder example is about a cheque |
 | 25 | Postgres check run on a throwaway Neon branch copied from production (owner approved, 2026-12-20): `tests/routes` 75 passed in 16 min; branch deleted afterwards, only `production` remains. Docker was not running | The tests drop all tables, so never on the production branch; the branch endpoint was checked against `.env` first | None |
+| 26 | The accuracy line is hidden if `finder_eval.json` is missing or unreadable (`load_eval` → None), and shown on the form page, the result page and the explain-error page | Plan: "nothing if missing" | None |
+| 26 | Task 26 left 🟡: code, tests and README done; the phone check needs the owner holding the phone | Plan step 6 says "owner present" | Phase 10 exit criteria not ticked until it's done |
 | 22 | Cache file is rewritten after each paid call, and cached cases are still scored after the cap is hit | A crash or the cap never throws away an answer already paid for | None |
 
 ## Deferred minors

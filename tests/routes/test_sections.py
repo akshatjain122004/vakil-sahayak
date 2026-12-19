@@ -188,3 +188,19 @@ def test_sections_post_rate_limited(client, fakes):
     client.app.state.rate_limiter.per_minute = 0
     assert client.post("/sections", data={"transcript": STORY}).status_code == 429
     assert fakes["shortlister"].calls == []
+
+
+def test_accuracy_figure_shown(client, fakes, monkeypatch):
+    monkeypatch.setattr("app.routes.sections.load_eval", lambda: {"cases": 50, "main_hit": 0.84})
+    for html in (client.get("/sections").text, client.get(f"/sections/{_find(client)}").text):
+        assert "84%" in html and "50 cases" in html
+
+
+def test_accuracy_hidden_without_file(client, fakes, monkeypatch):
+    monkeypatch.setattr("app.routes.sections.load_eval", lambda: None)
+    assert "Tested on" not in client.get("/sections").text
+
+
+def test_home_links_finder(client, fakes):
+    html = client.get("/").text
+    assert 'href="/sections"' in html and "Section finder" in html

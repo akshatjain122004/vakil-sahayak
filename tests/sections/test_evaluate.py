@@ -108,3 +108,12 @@ def test_prompt_version_change_misses_cache(tmp_path):
     _run(tmp_path, fake=fake)
     _run(tmp_path, fake=fake, prompt_version="v2")
     assert fake.calls == 6
+
+
+def test_load_eval_reads_file_or_none(tmp_path, monkeypatch):
+    import app.sections.evaluate as ev
+    monkeypatch.setattr(ev, "EVAL_FILE", tmp_path / "missing.json")
+    assert ev.load_eval() is None
+    (tmp_path / "e.json").write_text('{"cases": 46, "main_hit": 0.861}')
+    monkeypatch.setattr(ev, "EVAL_FILE", tmp_path / "e.json")
+    assert ev.load_eval()["cases"] == 46

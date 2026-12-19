@@ -18,6 +18,7 @@ from app.limits import LIMIT_MESSAGE, QuotaExceeded, consume_quota
 from app.models import Advocate, FinderQuery
 from app.routes.drafts import LLM_DOWN
 from app.sections import corpus
+from app.sections.evaluate import load_eval
 from app.sections.finder import FitExplanation, ShortlistResult
 from app.templating import page
 from app.workspace import get_workspace
@@ -36,7 +37,8 @@ def _query_or_404(session: Session, advocate: Advocate, query_id: int) -> Finder
 
 
 def _new_page(request, advocate, *, transcript="", error=None, status_code=200):
-    return page(request, "sections/new.html", advocate, status_code=status_code, transcript=transcript, error=error)
+    return page(request, "sections/new.html", advocate, status_code=status_code, transcript=transcript, error=error,
+                accuracy=load_eval())
 
 
 def _rows(q: FinderQuery, result: ShortlistResult) -> list[dict]:
@@ -80,7 +82,8 @@ def show(request: Request, query_id: int, advocate: Advocate = Depends(get_works
          session: Session = Depends(get_session)):
     q = _query_or_404(session, advocate, query_id)
     result = ShortlistResult.from_json(q.shortlist_json)
-    return page(request, "sections/result.html", advocate, q=q, result=result, rows=_rows(q, result))
+    return page(request, "sections/result.html", advocate, q=q, result=result, rows=_rows(q, result),
+                accuracy=load_eval())
 
 
 @router.post("/{query_id}/explain", response_class=HTMLResponse)
@@ -115,5 +118,5 @@ def explain(request: Request, query_id: int, ref: str = Form(""), advocate: Advo
     if error is not None:
         result = ShortlistResult.from_json(q.shortlist_json)
         return page(request, "sections/result.html", advocate, status_code=429 if error is LIMIT_MESSAGE else 503,
-                    q=q, result=result, rows=_rows(q, result), error=error)
+                    q=q, result=result, rows=_rows(q, result), error=error, accuracy=load_eval())
     return RedirectResponse(f"/sections/{q.id}#fit-{n}", status_code=303)

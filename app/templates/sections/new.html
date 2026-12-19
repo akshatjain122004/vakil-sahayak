@@ -14,5 +14,6 @@
   <p class="hint">{{ t("Up to 4,000 characters.", "अधिकतम 4,000 अक्षर।") }}</p>
   <button type="submit" class="primary ink">{{ t("Find sections", "धाराएँ खोजें") }}</button>
 </form>
+{% include "sections/_accuracy.html" %}
 {% endblock %}
 {% block scripts %}<script src="/static/record.js" defer></script>{% endblock %}

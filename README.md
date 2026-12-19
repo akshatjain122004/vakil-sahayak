@@ -36,6 +36,12 @@ built for High Court and Supreme Court practice. This one starts from the distri
 - **Telegram voice drafting.** Send `/draft s138|notice|affidavit|bail`, then a voice note; the .docx comes back in
   the chat. If facts are missing, the bot sends a link to the confirm screen. Typing `/` shows the command menu.
 - **IPC → BNS.** "IPC 420", "498a" or "धारा 420" → the BNS section, from a hand-compiled table of 63 sections.
+- **Section finder (v2.0).** Type or dictate a client's problem in Hinglish, Hindi or English and get up to 5 BNS / NI
+  Act 138 sections that may apply, each with a one-line reason and the exact bare-act text. "Explain fit" marks each
+  ingredient of the offence met / unclear / not met against the stated facts and lists 2–4 questions to ask the
+  client. Tested on 46 cases from published judgments: the main section is in the top 5 in 86% (recall@5 78%,
+  civil "no match" 90%). The whole BNS heading index goes into one cached prompt, so there is no vector database;
+  a suggestion costs about $0.002 and an explanation about $0.0035.
 
 ## Safety design
 
@@ -49,7 +55,8 @@ The things an advocate cannot afford to get wrong are kept out of the language m
 | Wrong facts | The advocate confirms every extracted field. Amounts in words (lakh/crore, Hindi and English) are computed by code. Identifiers (cheque, FIR, section numbers) are never transliterated. |
 | A wrong IPC → BNS answer | The table was compiled by hand from the official correspondence table and cross-checked; each entry cites its source page. Unknown sections answer "not in table", never a guess. |
 | Treating output as final | Every draft, .docx and timeline carries "Draft — for advocate review" / "प्रारूप — अधिवक्ता द्वारा जाँच हेतु". |
-| Abuse of a public demo | Per-workspace and global daily caps on paid API calls, plus a per-IP rate limit on drafting. |
+| A made-up or misquoted section (finder) | A section is shown only if it exists in `app/data/sections.json`, built from India Code's BNS and NI Act PDFs; any other number the LLM returns is dropped. The bare text always comes from that file, never from the LLM. Reasons and explanations pass `strip_citations`. The page says "Suggestions — verify against the bare act" and "not legal advice", and nothing from the finder flows into a draft. |
+| Abuse of a public demo | Per-workspace and global daily caps on paid API calls, plus a per-IP rate limit on drafting and the finder. Finder results are stored, so a reload or a second "Explain fit" never pays twice. |
 
 ## Architecture
 
@@ -84,7 +91,7 @@ The things an advocate cannot afford to get wrong are kept out of the language m
   with fakes (`app/deps.py`).
 
 Stack: Python 3.12, FastAPI, SQLModel, Jinja2 + HTMX, python-docx, ffmpeg, Sarvam `saarika:v2.5`, OpenAI
-structured outputs, Telegram Bot API. 313 tests (`uv run pytest -q`).
+structured outputs, Telegram Bot API. 401 tests (`uv run pytest -q`).
 
 ## Limitations
 
@@ -95,12 +102,15 @@ structured outputs, Telegram Bot API. 313 tests (`uv run pytest -q`).
 - **No accounts.** Workspaces are anonymous and expire; the magic link is the only way back into one.
 - **Demo limits:** 10 transcriptions and 20 drafting runs per workspace per day, 90 s per recording.
 - **WhatsApp** is a pre-filled link the advocate taps, not the WhatsApp Business API.
+- **Section finder covers only BNS and NI Act s.138.** No BNSS, BSA, CPC or special acts (Dowry, SC/ST, IT Act). Its
+  suggestions are a first pass, not legal advice. The test labels were taken from judgments by the builder, not
+  reviewed by an advocate, and only 27% of suggestions name the exact sub-section.
 - **Free hosting:** the first request after 15 idle minutes takes ~30–60 s while Render wakes up.
 
 ## Roadmap
 
 - **v1.0** (this README): released 2026-12-19.
-- **v2.0 Section finder** (in progress, branch `feat/v2-section-finder`): describe a client's problem, get up to 5
+- **v2.0 Section finder** (built on branch `feat/v2-section-finder`, release pending review): describe a client's problem, get up to 5
   suggested BNS / NI Act 138 sections with the exact bare-act text and an on-demand "explain fit" (which
   ingredients the facts meet, what to ask the client). Suggestions only, tested on cases taken from published
   judgments. Design: `docs/superpowers/specs/2026-12-19-section-finder-design.md`.
