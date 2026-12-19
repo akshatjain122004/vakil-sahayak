@@ -36,13 +36,13 @@ This file tracks status. **Update it at the end of every task** (see "How to upd
 | 6 | Telegram voice & launch | 18–19 | ✅ Complete |
 | 7 | Final review & release | — | 🟡 Demo video pending |
 | **v2.0** | | | |
-| 8 | Corpus & test set | 20–22 | ⬜ Not started |
+| 8 | Corpus & test set | 20–22 | 🟡 Task 20 done |
 | 9 | Finder engine | 23–24 | ⬜ Not started |
 | 10 | Section finder web | 25–26 | ⬜ Not started |
 | 11 | v2.0 review & release | — | ⬜ Not started |
 
-**Next task:** Task 20 (bare-act corpus), once the owner reviews the plan and picks how it's executed. Still open from v1.0: record the demo video.
-**Test suite:** 313 passing (`uv run pytest -q`), as of the merge to `main` (2026-12-19).
+**Next task:** Task 21 (test set from judgments). v2.0 runs inline (owner chose "native" execution, 2026-12-19). Still open from v1.0: record the demo video.
+**Test suite:** 341 passing (`uv run pytest -q`), after Task 20 (2026-12-19).
 **Live:** https://vakil-sahayak.onrender.com (`/healthz` → `{"ok":true}`, checked 2026-12-10).
 
 Legend: ✅ complete · 🟡 in progress · ⬜ not started · ⛔ blocked
@@ -187,13 +187,13 @@ Spec: `docs/superpowers/specs/2026-12-19-section-finder-design.md`. Owner's deci
 
 **v2.0 cost targets** (gpt-5.4-mini at $0.75 / 1M in, $0.075 cached, $4.50 out): shortlist ≈ $0.003, one explanation ≈ $0.005, typical query ≈ ₹1.1. Testing total ≈ $0.70: fakes for all unit and route tests, a response cache, a `--max-usd` cap on the scoring script, and tuning on a 10-case subset.
 
-## Phase 8 — Corpus & test set ⬜
+## Phase 8 — Corpus & test set 🟡
 
 **Phase exit criteria:** `app/data/sections.json` holds every BNS section and NI Act 138 with exact text (spot-checks match the PDF word for word). The test set has about 50 cases (about 40 criminal, about 10 civil) with sources. The scoring script runs on fakes, with its cache and spend cap tested.
 
 | # | Task | Completion requirements | Status |
 |---|---|---|---|
-| 20 | Bare-act corpus: `scripts/build_sections.py`, `app/data/sections.json`, `app/sections/corpus.py` (`load`, `get`, `index_text`, `known`) | Section count matches the act; about 10 sections match the PDF word for word; `known("BNS 318(4)")` true, `known("BNS 999")` false; index under 8k tokens | ⬜ |
+| 20 | Bare-act corpus: `scripts/build_sections.py`, `app/data/sections.json`, `app/sections/corpus.py` (`load`, `get`, `index_text`, `known`) | Section count matches the act; about 10 sections match the PDF word for word; `known("BNS 318(4)")` true, `known("BNS 999")` false; index under 8k tokens | ✅ 2026-12-19: 358 BNS + NI 138; all 358 BNS sections match a second extractor (pdftotext) word for word, s.318 checked against the page image; index 23,849 chars |
 | 21 | Test set: `evals/section_finder/cases.jsonl` from Indian Kanoon judgments; IPC labels converted through `ipc_bns.json`, with missing IPC sections added from the official table | About 50 cases, each with source URL, court and year; stories rewritten with fictional names; labels are sections the court found made out; validator test: every expected ref is `known()` | ⬜ |
 | 22 | Scoring script `scripts/eval_section_finder.py`: recall@5, main-section hit rate, no-match accuracy, section-level matching; response cache; `--max-usd`, `--subset` | Tested with a fake shortlister: metrics on a toy set, cache hit means no call, the cap stops the run | ⬜ |
 
@@ -314,6 +314,11 @@ Each entry: what was decided, why, and the cost if wrong.
 | v2.0 spec | Test set built from Indian Kanoon judgments by the builder, labels = sections the court found made out (IPC converted through `ipc_bns.json`) | Owner has no advocate reviewer; owner suggested using online case files | Labels are unreviewed; the page says "tested on cases from judgments", never "verified by advocates" |
 | v2.0 spec | Cost limits: low reasoning effort, explanations only on request, stored results, a response cache and a `--max-usd` cap for scoring; target under $1 of testing | Owner refused a $5–10 testing budget | If low reasoning hurts accuracy, raise it for the shortlist only and re-measure |
 | v2.0 spec | Pin htmx with SRI (or self-host it) in Task 25, since "Explain fit" is the first real htmx use | Phase 7 deferred minor: htmx from unpkg with no SRI | None |
+| 20 | Bare acts read from India Code's new site (indiacode.gov.in, DSpace REST API); `sources[].url` points at the PDF bitstreams there | indiacode.nic.in now redirects to a single-page app; the plan's URL pattern 404s | If India Code moves the bitstreams, the URLs in `sections.json` go stale (the text doesn't change) |
+| 20 | NI 138: India Code prints "thecheque" in proviso (a); stored as "the cheque". Amendment footnote markers removed; "debt of other liability" and "two years’" kept as printed | A typesetting slip, not the enacted wording; everything else is copied as printed | One word differs from India Code's PDF |
+| 20 | BNS `text` omits the heading and starts after the dash; the PDF's line wrapping is joined into one paragraph per clause/sub-section/explanation/illustration; s.1(2)'s footnote marker and note dropped | Readable on a phone; the word-for-word check compares words, not line breaks | None |
+| 20 | `subsections` counts numbered paragraphs, so BNS 2's definition clauses count as (1)–(39) and `BNS 2(14)` is a valid ref | That is how BNS 2 is printed and cited | None |
+| 20 | pypdf (dev group) reads the PDF; the watermark, page numbers and the chapter/group headings listed in the Arrangement of Sections are dropped | Plan left the library to the implementer | None |
 
 ## Deferred minors
 

@@ -30,8 +30,9 @@ uv run uvicorn app.main:app --reload      # dev server → http://localhost:8000
 uv run python scripts/poll_telegram.py    # local Telegram bot (deletes any webhook)
 uv run python scripts/set_webhook.py https://vakil-sahayak.onrender.com   # point the bot back at Render
 TEST_DATABASE_URL=<neon url> uv run pytest tests/routes -q   # suite on Postgres: DROPS ALL TABLES, never use a DB with real data
-# v2.0 (planned, arrive in Tasks 20 and 22):
-uv run python scripts/build_sections.py                          # bare-act PDF → app/data/sections.json (one-off)
+# v2.0:
+uv run python scripts/build_sections.py --bns <a2023-45.pdf>   # BNS PDF → app/data/sections.json (one-off, dev dep pypdf)
+# (arrives in Task 22):
 uv run python scripts/eval_section_finder.py --subset 10 --max-usd 0.25   # score the finder; PAID, cached, capped
 ```
 
@@ -58,12 +59,12 @@ app/
   bns/         mapper.py                          ← IPC→BNS lookup over data/ipc_bns.json
   messaging/   messages.py notifier.py telegram_bot.py
   services/    drafts.py hearings.py briefing.py
-  sections/    corpus.py finder.py                ← v2.0 (planned): section finder over data/sections.json
+  sections/    corpus.py (finder.py planned)      ← v2.0: bare-act corpus over data/sections.json; refs "BNS 318(4)" / "NI 138"
   routes/      pages.py drafts.py cases.py bns.py jobs.py telegram.py
   templates/   *.html, drafts/<doc_type>/<lang>.txt.j2
-  data/        court_holidays.json ipc_bns.json  (+ sections.json in v2.0)
+  data/        court_holidays.json ipc_bns.json sections.json
 evals/        section_finder/cases.jsonl          ← v2.0 (planned): test set from judgments
-scripts/       poll_telegram.py set_webhook.py
+scripts/       poll_telegram.py set_webhook.py build_sections.py
 Dockerfile render.yaml
 tests/         mirrors app/
 ```
@@ -91,6 +92,7 @@ tests/         mirrors app/
 
 - **v2.0 cost discipline (owner's order):** testing must stay under about $1 of API spend. Unit and route tests use fakes. The scoring script caches responses and stops at `--max-usd`. Tune on `--subset 10` and run the full set only at milestones. Use low reasoning effort, and generate explanations only on request.
 
+- **Bare acts (v2.0):** India Code moved to indiacode.gov.in (a DSpace 7 app); old indiacode.nic.in links 404. Find PDFs with its REST API: `/server/api/discover/search/objects?query=dc.title:"…"&dsoType=ITEM`, then the item's `ORIGINAL` bundle → bitstreams → `content`. Pick the item whose state is CENTRAL. `sections.json` is generated: rebuild with `build_sections.py`, don't hand-edit (NI 138 lives as a constant in the script).
 - **Sarvam** sync STT rejects audio over **30 s** (HTTP 400), so audio is split into 25 s chunks. Model `saarika:v2.5`, header `api-subscription-key`, response field `transcript`.
 - **OpenAI** model is `gpt-5.4-mini` (env `OPENAI_MODEL`). Use `client.chat.completions.parse(..., response_format=PydanticModel)`. Don't pass `temperature`.
 - **SQLite reuses ids** after a delete, so compare workspaces by `token` in tests.
