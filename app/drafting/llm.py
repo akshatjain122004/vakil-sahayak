@@ -98,6 +98,8 @@ def parse_with_usage(client, model: str, system: str, user: str, response_format
         )
     except openai.APIError as e:  # timeouts, connection errors, HTTP errors
         raise LLMUnavailable(str(e)) from e
+    except (openai.LengthFinishReasonError, openai.ContentFilterFinishReasonError) as e:
+        raise LLMUnavailable(type(e).__name__) from e   # hit max_completion_tokens, or filtered
     message = completion.choices[0].message
     if getattr(message, "refusal", None) or message.parsed is None:
         raise LLMUnavailable("model returned no parsed output")

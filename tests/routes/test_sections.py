@@ -1,4 +1,6 @@
 """Section finder pages: stored queries, bare text, safety labels, on-demand explanations. Fakes only, $0."""
+import json
+
 import pytest
 from sqlmodel import select
 
@@ -204,3 +206,29 @@ def test_accuracy_hidden_without_file(client, fakes, monkeypatch):
 def test_home_links_finder(client, fakes):
     html = client.get("/").text
     assert 'href="/sections"' in html and "Section finder" in html
+
+
+def test_overlapping_explains_keep_both(client, session, engine, fakes):
+    """Row 2 is explained while row 1's call is still running: both explanations must survive."""
+    from sqlmodel import Session as S
+
+    qid = _find(client)
+    real = fakes["explainer"]
+
+    class Overlapping:
+        calls = []
+
+        def explain(self, story, ref, lang):
+            self.calls.append(ref)
+            if ref == "BNS 318(4)":   # while this call runs, another request stores row 2
+                with S(engine) as other:
+                    q = other.get(FinderQuery, qid)
+                    q.explanations_json = json.dumps({"BNS 316(2)": real.explanation.model_dump_json()})
+                    other.add(q)
+                    other.commit()
+            return real.explanation
+
+    client.app.dependency_overrides[get_explainer] = lambda: Overlapping()
+    client.post(f"/sections/{qid}/explain", data={"ref": "BNS 318(4)"}, headers={"HX-Request": "true"})
+    session.expire_all()
+    assert set(json.loads(session.get(FinderQuery, qid).explanations_json)) == {"BNS 318(4)", "BNS 316(2)"}

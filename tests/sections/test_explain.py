@@ -1,4 +1,6 @@
 """Explain-fit step: one section's exact text + the story → ingredients met / unclear, questions. Fakes only, $0."""
+from types import SimpleNamespace
+
 import httpx
 import openai
 import pytest
@@ -96,3 +98,12 @@ def test_explainer_hindi_system_language():
     FitExplainer(client, "m").explain("story", "BNS 318", "hi")
     _, system, _ = _call(client)
     assert system.rstrip().endswith("Answer only in Hindi (Devanagari), whatever language the account is in.")
+
+
+@pytest.mark.parametrize("make", [lambda: openai.LengthFinishReasonError(completion=SimpleNamespace(usage=None)),
+                                  lambda: openai.ContentFilterFinishReasonError()])
+def test_finish_reason_errors_become_llm_unavailable(make):
+    exc = make()
+    """Hitting max_completion_tokens (or a content filter) must show the LLM-down message, not a 500."""
+    with pytest.raises(LLMUnavailable):
+        FitExplainer(UsageOpenAI(exc=exc), "m").explain("story", "BNS 318", "en")

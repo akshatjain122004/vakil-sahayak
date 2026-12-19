@@ -39,10 +39,10 @@ This file tracks status. **Update it at the end of every task** (see "How to upd
 | 8 | Corpus & test set | 20–22 | ✅ Complete |
 | 9 | Finder engine | 23–24 | ✅ Complete |
 | 10 | Section finder web | 25–26 | ✅ Complete |
-| 11 | v2.0 review & release | — | ⬜ Not started |
+| 11 | v2.0 review & release | — | 🟡 Review done, fixes in; merge awaits owner |
 
-**Next task:** Phase 11: v2.0 whole-branch review, then release (merge into `main` only with the owner's go-ahead). v2.0 runs inline (owner chose "native" execution, 2026-12-19). Still open from v1.0: record the demo video.
-**Test suite:** 401 passing (`uv run pytest -q`), after Task 26 (2026-12-20).
+**Next task:** Phase 11 release: merge `feat/v2-section-finder` into `main` (owner's go-ahead needed), Render deploys, then live check (`/healthz`, one real `/sections` query). v2.0 runs inline (owner chose "native" execution, 2026-12-19). Still open from v1.0: record the demo video.
+**Test suite:** 404 passing (`uv run pytest -q`), after the Phase 11 review fixes (2026-12-20).
 **Live:** https://vakil-sahayak.onrender.com (`/healthz` → `{"ok":true}`, checked 2026-12-10).
 
 Legend: ✅ complete · 🟡 in progress · ⬜ not started · ⛔ blocked
@@ -215,10 +215,10 @@ Spec: `docs/superpowers/specs/2026-12-19-section-finder-design.md`. Owner's deci
 | 25 | `FinderQuery` table; `GET/POST /sections`, `GET /sections/{id}`, HTMX `POST /sections/{id}/explain` (htmx pinned with SRI or self-hosted); dictation via `/drafts/transcribe`; quotas and rate limit | Route tests: workspace scoping, quota refusal, cached explanation not re-charged, labels present, no unknown refs rendered | ✅ 2026-12-20: pages, `FinderQuery`, self-hosted htmx 2.0.4, shared `_recorder.html`; 19 route tests on fakes; local real-API check: shortlist → explain (4 s) → second click from cache (0.01 s) → reload shows it, 2 llm counted, story absent from the server log; `tests/routes` 75/75 on Postgres 18 (throwaway Neon branch, deleted after) |
 | 26 | Accuracy figure on the page, home link, README section, docs; real-phone check | Figure matches the last full scoring run; checklist passes on Android Chrome | ✅ 2026-12-20: accuracy line ("Tested on 46 cases from published judgments: main section in the top 5 in 86%") on both finder pages via `load_eval()`, home link, README; owner's phone check passed on Android Chrome over a cloudflared quick tunnel (typed + dictated Hinglish, bare text, explain fit, Hindi toggle): 3 finder calls, 2 transcriptions |
 
-## Phase 11 — v2.0 review & release ⬜
+## Phase 11 — v2.0 review & release 🟡
 
 **Exit criteria:**
-- [ ] Whole-branch review by a fresh reviewer; Critical and Important findings fixed test-first.
+- [x] Whole-branch review by a fresh reviewer; Critical and Important findings fixed test-first. (2026-12-20: 0 Critical, 2 Important fixed, 6 Minor deferred)
 - [ ] `feat/v2-section-finder` merged into `main` with the owner's approval, deployed, live check done.
 
 ---
@@ -348,6 +348,9 @@ Each entry: what was decided, why, and the cost if wrong.
 | 25 | Postgres check run on a throwaway Neon branch copied from production (owner approved, 2026-12-20): `tests/routes` 75 passed in 16 min; branch deleted afterwards, only `production` remains. Docker was not running | The tests drop all tables, so never on the production branch; the branch endpoint was checked against `.env` first | None |
 | 26 | The accuracy line is hidden if `finder_eval.json` is missing or unreadable (`load_eval` → None), and shown on the form page, the result page and the explain-error page | Plan: "nothing if missing" | None |
 | 26 | Phone check run on the owner's Android Chrome through a cloudflared quick tunnel to the laptop (scratch SQLite, real API keys), not a Render preview; owner reported everything working. Tunnel and app stopped right after | Owner's choice; the mic needs HTTPS | Not tested on Render itself (same code and Dockerfile as v1); iPhone Safari not tested |
+| P11 | Review fix: `parse_with_usage` also turns `openai.LengthFinishReasonError` / `ContentFilterFinishReasonError` into `LLMUnavailable` | They subclass `OpenAIError`, not `APIError`; hitting the new `max_completion_tokens` caps gave a 500 after the quota was spent | None |
+| P11 | Review fix: explain re-reads the `FinderQuery` row after the LLM call and merges its ref into the fresh `explanations_json` | Explaining two rows at once overwrote the first, so a reload asked (and charged) again | A very small window remains between the re-read and the commit; the cost is one repeat charge |
+| P11 | Deferred minors from the review: (1) no retry button after an htmx explain error (reload works); (2) finder page shows v1's "Record again, or type the facts" hint on errors; (3) an invented sub-section (e.g. `BNS 318(9)`) drops the whole section instead of falling back to `BNS 318`; (4) the eval cache key lacks a hash of the corpus index, so a rebuilt `sections.json` needs a `PROMPT_VERSION` bump; (5) a no-JS double submit can charge twice; (6) a failed LLM call still uses quota (same as v1) | Polish, not correctness or safety | Owner may pick any for v2.1 |
 | 22 | Cache file is rewritten after each paid call, and cached cases are still scored after the cap is hit | A crash or the cap never throws away an answer already paid for | None |
 
 ## Deferred minors

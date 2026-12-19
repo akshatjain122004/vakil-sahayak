@@ -109,6 +109,9 @@ def explain(request: Request, query_id: int, ref: str = Form(""), advocate: Advo
         except LLMUnavailable:
             error = LLM_DOWN
         if explanation is not None:
+            # Re-read first: another row may have been explained while this call ran (lost-update guard).
+            session.refresh(q)
+            done = json.loads(q.explanations_json)
             done[ref] = explanation.model_dump_json()
             q.explanations_json = json.dumps(done, ensure_ascii=False)
             session.add(q)
