@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Section finder{% endblock %}
+{% block content %}
+<a class="link" href="/">← {{ t("Dashboard", "डैशबोर्ड") }}</a>
+<h1>{{ t("Section finder", "धारा खोजक") }}</h1>
+<p class="sub">{{ t("Describe the client's problem. You get up to 5 BNS or NI Act 138 sections that may apply, with the exact bare text.",
+                   "मुवक्किल की समस्या बताइए। लागू हो सकने वाली अधिकतम 5 बीएनएस या एनआई अधिनियम 138 धाराएँ, मूल पाठ सहित, मिलेंगी।") }}</p>
+<p class="verify">{{ t("Suggestions — verify against the bare act", "सुझाव — मूल अधिनियम से जाँच लें") }}</p>
+<p class="privacy">{% include "_privacy.html" %}</p>
+
+<form method="post" action="/sections" class="stack">
+  {% include "_recorder.html" %}
+  {% include "drafts/_transcript.html" %}
+  <p class="hint">{{ t("Up to 4,000 characters.", "अधिकतम 4,000 अक्षर।") }}</p>
+  <button type="submit" class="primary ink">{{ t("Find sections", "धाराएँ खोजें") }}</button>
+</form>
+{% include "sections/_accuracy.html" %}
+{% endblock %}
+{% block scripts %}<script src="/static/record.js" defer></script>{% endblock %}

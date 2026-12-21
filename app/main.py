@@ -42,13 +42,14 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
         apply_cookie(request, response, settings)
         return response
 
-    from app.routes import bns, cases, drafts, jobs, pages, telegram
+    from app.routes import bns, cases, drafts, jobs, pages, sections, telegram
     app.mount("/static", StaticFiles(directory=Path(__file__).resolve().parent / "static"), name="static")
     app.include_router(workspace_router)
     app.include_router(pages.router)
     app.include_router(drafts.router)
     app.include_router(cases.router)
     app.include_router(bns.router)
+    app.include_router(sections.router)
     app.include_router(telegram.router)
     app.include_router(jobs.router)
 

@@ -31,14 +31,7 @@
     </div>
   </fieldset>
 
-  <div class="recorder" id="recorder">
-    <button type="button" class="rec" id="rec-btn" aria-pressed="false">
-      <span class="dot"></span>
-      <span id="rec-label">{{ t("Record facts", "तथ्य बोलें") }}</span>
-    </button>
-    <p class="countdown" id="countdown" hidden>90</p>
-    <p class="hint" id="rec-status" aria-live="polite">{{ t("Up to 90 seconds, Hindi, English or Hinglish.", "अधिकतम 90 सेकंड — हिंदी, अंग्रेज़ी या हिंग्लिश।") }}</p>
-  </div>
+  {% include "_recorder.html" %}
 
   {% include "drafts/_transcript.html" %}
 

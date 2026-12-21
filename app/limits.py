@@ -1,4 +1,4 @@
-"""Spend caps (per workspace and global, per IST day) and a per-IP rate limit for drafting POSTs."""
+"""Spend caps (per workspace and global, per IST day) and a per-IP rate limit for drafting and finder POSTs."""
 import time
 from collections import deque
 from datetime import date
@@ -62,6 +62,17 @@ def consume_quota(session: Session, advocate_id: int, kind: Kind, today: date, s
     session.commit()
 
 
+def refund_quota(session: Session, advocate_id: int, kind: Kind, today: date) -> None:
+    """Give back one call counted by consume_quota whose API call then failed (never below zero)."""
+    for scope in (f"ws:{advocate_id}", "global"):
+        row = session.exec(select(Usage).where(Usage.scope == scope, Usage.day == today, Usage.kind == kind)
+                           .with_for_update().execution_options(populate_existing=True)).first()
+        if row is not None and row.count > 0:
+            row.count -= 1
+            session.add(row)
+    session.commit()
+
+
 def client_ip(request) -> str:
     """The visitor's IP. On Render, Cloudflare in front sets True-Client-IP / CF-Connecting-IP (overwriting any
     client-sent value, checked live); X-Forwarded-For is only appended to, so it is the last resort."""
@@ -118,7 +129,7 @@ TOO_MANY_WORKSPACES_HTML = TOO_MANY_HTML.replace(
 
 def rate_limit_middleware(limiter: RateLimiter):
     async def middleware(request, call_next):
-        if request.method == "POST" and request.url.path.startswith("/drafts"):
+        if request.method == "POST" and request.url.path.startswith(("/drafts", "/sections")):
             if not limiter.allow(client_ip(request)):
                 return HTMLResponse(TOO_MANY_HTML, status_code=429)
         return await call_next(request)

@@ -6,6 +6,7 @@ passed through strip_citations before use.
 """
 import json
 import re
+from dataclasses import dataclass
 from datetime import date
 
 import openai
@@ -17,6 +18,23 @@ from app.drafting.doctypes import DOC_TYPES, FIELD_LABELS
 
 class LLMUnavailable(Exception):
     pass
+
+
+# gpt-5.4-mini list prices, US$ per token
+PRICE_INPUT = 0.75e-6
+PRICE_CACHED = 0.075e-6
+PRICE_OUTPUT = 4.50e-6
+
+
+@dataclass(frozen=True)
+class TokenUsage:
+    """Tokens one call used. `input` includes `cached` (OpenAI's prompt_tokens / cached_tokens)."""
+    input: int
+    cached: int
+    output: int
+
+    def cost_usd(self) -> float:
+        return (self.input - self.cached) * PRICE_INPUT + self.cached * PRICE_CACHED + self.output * PRICE_OUTPUT
 
 
 _CITATION = re.compile(
@@ -59,19 +77,37 @@ def strip_citations(text: str) -> str:
     return "\n".join(lines).strip()
 
 
-def _parse(client, model: str, system: str, user: str, response_format: type[BaseModel]) -> BaseModel:
+def _usage(completion) -> TokenUsage:
+    u = getattr(completion, "usage", None)
+    if u is None:
+        return TokenUsage(0, 0, 0)
+    details = getattr(u, "prompt_tokens_details", None)
+    return TokenUsage(input=u.prompt_tokens or 0, cached=(getattr(details, "cached_tokens", 0) or 0),
+                      output=u.completion_tokens or 0)
+
+
+def parse_with_usage(client, model: str, system: str, user: str, response_format: type[BaseModel],
+                     **opts) -> tuple[BaseModel, TokenUsage]:
+    """One structured-output call; `opts` (reasoning_effort, max_completion_tokens) go straight to the API."""
     try:
         completion = client.chat.completions.parse(
             model=model,
             messages=[{"role": "system", "content": system}, {"role": "user", "content": user}],
             response_format=response_format,
+            **opts,
         )
     except openai.APIError as e:  # timeouts, connection errors, HTTP errors
         raise LLMUnavailable(str(e)) from e
+    except (openai.LengthFinishReasonError, openai.ContentFilterFinishReasonError) as e:
+        raise LLMUnavailable(type(e).__name__) from e   # hit max_completion_tokens, or filtered
     message = completion.choices[0].message
     if getattr(message, "refusal", None) or message.parsed is None:
         raise LLMUnavailable("model returned no parsed output")
-    return message.parsed
+    return message.parsed, _usage(completion)
+
+
+def _parse(client, model: str, system: str, user: str, response_format: type[BaseModel]) -> BaseModel:
+    return parse_with_usage(client, model, system, user, response_format)[0]
 
 
 _EXTRACT_SYSTEM = """You extract facts for an Indian legal document from an advocate's dictation.

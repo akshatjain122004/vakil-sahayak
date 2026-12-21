@@ -225,3 +225,34 @@ def test_matter_picker_is_radio_list_not_long_select(client, session, fakes):
     assert re.search(rf'<input type="radio" name="case_id" value="{case.id}"[^>]*checked', html)
     assert not re.search(r'<input type="radio" name="case_id" value=""[^>]*checked', html)
     assert case.title in html
+
+
+# --- a failed AI call gives its quota back (v2.1) ---
+
+def _llm_used(session) -> int:
+    from app.models import Usage
+    session.expire_all()
+    return sum(u.count for u in session.exec(select(Usage).where(Usage.kind == "llm",
+                                                                 Usage.scope.startswith("ws:"))).all())
+
+
+class _Down:
+    def extract(self, *a):
+        from app.drafting.llm import LLMUnavailable
+        raise LLMUnavailable("openai 500")
+
+    write = extract
+
+
+def test_extract_failure_refunds_quota(client, session, fakes):
+    client.app.dependency_overrides[get_extractor] = lambda: _Down()
+    r = client.post("/drafts", data={"doc_type": "s138_notice", "language": "hi", "transcript": "x", "case_id": ""})
+    assert r.status_code == 503 and _llm_used(session) == 0
+
+
+def test_narrative_failure_refunds_quota(client, session, fakes):
+    draft_id = _new_draft(client)
+    before = _llm_used(session)
+    client.app.dependency_overrides[get_narrative_writer] = lambda: _Down()
+    r = client.post(f"/drafts/{draft_id}/confirm", data=_form())
+    assert r.status_code == 503 and _llm_used(session) == before

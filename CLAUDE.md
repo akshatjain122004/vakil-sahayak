@@ -2,11 +2,15 @@
 
 Hindi-first, voice-first AI assistant for district-court advocates in India. An advocate dictates facts in Hinglish and gets a reviewed legal draft (.docx) with statutory deadlines. The app also tracks (mock) cases, sends a 7 am briefing and client next-date updates over Telegram and WhatsApp links, and maps IPC sections to BNS. This is a portfolio project, deployed publicly on free tiers.
 
+**Versions:** **v1.0** (the MVP above) is released on `main` (2026-12-19). **v2.0, the Section finder**, is in progress on `feat/v2-section-finder`: the advocate describes a client's problem and gets up to 5 suggested BNS / NI Act 138 sections, each with exact bare-act text and an on-demand "explain fit" (ingredients met or unclear, questions to ask the client). No vector database: the whole BNS heading index goes into one cached prompt.
+
 ## Start of every session
 
 1. Read **`BUILD_PLAN.md`**. It has phases, task status, "Next task", completion requirements and the decision log.
-2. For the task you're on, read its section in the **detailed plan**, `docs/superpowers/plans/2026-12-09-vakil-sahayak.md`, which has exact interfaces, test cases and commands. The **spec**, `docs/superpowers/specs/2026-12-09-advocate-assistant-design.md`, is the authority when the two disagree.
-3. `main` is the released, deployed branch (Render auto-deploys it). Do new work on a feature branch and merge into `main` only with the owner's go-ahead. Run `git log --oneline | head` to see where things stand.
+2. For the task you're on, read its section in the **detailed plan**, which has exact interfaces, test cases and commands. The **spec** is the authority when the two disagree.
+   - v2.0 (current): spec `docs/superpowers/specs/2026-12-19-section-finder-design.md`, plan `docs/superpowers/plans/2026-12-19-section-finder.md` (spec approved 2026-12-19).
+   - v1.0 (released): spec `docs/superpowers/specs/2026-12-09-advocate-assistant-design.md`, plan `docs/superpowers/plans/2026-12-09-vakil-sahayak.md`. Still governs whatever v2.0 doesn't change.
+3. `main` is the released, deployed branch (Render auto-deploys it). v2.0 work is on `feat/v2-section-finder`. Do new work on a feature branch and merge into `main` only with the owner's go-ahead. Run `git log --oneline | head` to see where things stand.
 
 ## End of every task (required)
 
@@ -25,7 +29,10 @@ uv run pytest tests/deadlines -v          # one area
 uv run uvicorn app.main:app --reload      # dev server → http://localhost:8000
 uv run python scripts/poll_telegram.py    # local Telegram bot (deletes any webhook)
 uv run python scripts/set_webhook.py https://vakil-sahayak.onrender.com   # point the bot back at Render
-TEST_DATABASE_URL=<neon url> uv run pytest tests/routes -q   # suite on Postgres: DROPS ALL TABLES, never use a DB with real data
+TEST_DATABASE_URL=<neon url> uv run pytest tests/routes -q   # suite on Postgres: DROPS ALL TABLES, never use a DB with real data; use a throwaway Neon branch (~16 min over the network), delete it after
+# v2.0:
+uv run python scripts/build_sections.py --bns <a2023-45.pdf>   # BNS PDF → app/data/sections.json (one-off, dev dep pypdf)
+uv run python scripts/eval_section_finder.py --subset 10 --max-usd 0.25   # score the finder; PAID, cached (evals/section_finder/.cache.json), capped; --record on the full set writes app/data/finder_eval.json
 ```
 
 **Deployed:** https://vakil-sahayak.onrender.com (Render free, Docker, `render.yaml`, deploys branch `main`), Neon Postgres, cron-job.org. Deploy steps are in `README.md`.
@@ -51,10 +58,12 @@ app/
   bns/         mapper.py                          ← IPC→BNS lookup over data/ipc_bns.json
   messaging/   messages.py notifier.py telegram_bot.py
   services/    drafts.py hearings.py briefing.py
-  routes/      pages.py drafts.py cases.py bns.py jobs.py telegram.py
-  templates/   *.html, drafts/<doc_type>/<lang>.txt.j2
-  data/        court_holidays.json ipc_bns.json
-scripts/       poll_telegram.py set_webhook.py
+  sections/    corpus.py finder.py evaluate.py      ← v2.0: bare-act corpus over data/sections.json; refs "BNS 318(4)" / "NI 138"; finder = Shortlister + clean_shortlist, FitExplainer + clean_explanation; evaluate = scoring + cache + cap + load_eval (accuracy line on the pages)
+  routes/      pages.py drafts.py cases.py bns.py jobs.py telegram.py sections.py
+  templates/   *.html, drafts/<doc_type>/<lang>.txt.j2, sections/ (new, result, _explain, _explain_form), _recorder.html (shared mic widget)
+  data/        court_holidays.json ipc_bns.json sections.json finder_eval.json (measured accuracy, written by eval --record)
+evals/        section_finder/cases.jsonl README.md ← v2.0: 46-case test set from judgments (validated by tests/sections/test_cases_file.py)
+scripts/       poll_telegram.py set_webhook.py build_sections.py eval_section_finder.py
 Dockerfile render.yaml
 tests/         mirrors app/
 ```
@@ -67,6 +76,7 @@ tests/         mirrors app/
 - **IPC→BNS** comes only from the hand-compiled official table (`app/data/ipc_bns.json`). Never ask an LLM, and answer "not in table" for unknown sections.
 - Seed data is fictional. Seeded clients have no phone numbers.
 - API keys never reach HTML or logs. Never commit `.env`.
+- **Section finder (v2.0):** a section is shown only if `corpus.known()` finds it in `app/data/sections.json`, and any other number the LLM returns is dropped. Bare text comes only from that file, never from the LLM. Reasons and explanations go through `strip_citations`. The page always says "Suggestions — verify against the bare act" and "not legal advice". Nothing from the finder flows into a draft. The client's story is never logged.
 
 ## Conventions
 
@@ -79,6 +89,21 @@ tests/         mirrors app/
 
 ## Gotchas learned so far
 
+- **Shortlister (v2.0):** `app/sections/finder.py`. System prompt = rules + `corpus.index_text()` (fixed, so OpenAI's prompt cache serves it; the first call shows cached 0); story goes last in the user message. Any prompt change must bump `PROMPT_VERSION`, or the eval cache serves old answers. All OpenAI calls go through `parse_with_usage` in `app/drafting/llm.py` (`opts` such as `reasoning_effort="low"`, `max_completion_tokens` pass straight through; gpt-5.4-mini accepts both). Tests use `FakeShortlister` / `FakeExplainer` (tests/drafting/fakes.py). Measured: ≈ $0.002 per shortlist, ≈ $0.0035 per explanation.
+- **Explain fit language:** gpt-5.4-mini answers in the story's language (Hinglish) unless the **system** prompt ends with "Answer only in English/Hindi, whatever language the account is in"; a language line in the user message alone was ignored. Keep that last line when editing `_EXPLAIN_SYSTEM`.
+- **Section finder pages (v2.0):** `GET/POST /sections`, `GET /sections/{id}`, `POST /sections/{id}/explain` (form `ref`). Each query is a `FinderQuery` row (table `finder_queries`; `explanations_json` keyed by canonical ref), deleted with the workspace. Explain only accepts refs in that query's stored shortlist, and a cached explanation is never charged again. Story max 4,000 chars. The rate-limit middleware covers POSTs under `/drafts` and `/sections`.
+- **htmx is self-hosted** (`app/static/htmx.min.js`, 2.0.4); never link unpkg. htmx 2 ignores 4xx/5xx responses, so an htmx partial that carries an error message must return 200.
+- **OpenAI finish-reason errors:** with `max_completion_tokens`, `chat.completions.parse` raises `LengthFinishReasonError` (and `ContentFilterFinishReasonError`), which are `OpenAIError`, not `APIError`. `parse_with_usage` maps them to `LLMUnavailable`; keep that when touching it.
+- **Explain storage:** `explanations_json` is only written through `_swap` in `app/routes/sections.py`, a compare-and-set `UPDATE … WHERE explanations_json = <what was read>`, in a loop. `_claim` adds `"_pending": {ref: utc time}` before charging, so a second request for the same ref within 2 min (`CLAIM_TTL`) gets "being prepared" and pays nothing; `_settle` removes the mark and merges the result. Never write the column directly, or overlapping explains lose one or charge twice.
+- **Quota refunds:** `limits.refund_quota(session, advocate_id, kind, today)` gives back a call counted by `consume_quota` whose API call then raised `LLMUnavailable`. Call it on every new paid path's failure branch (finder and v1 drafting do).
+- **Recording hint:** `drafts/_transcript.html` shows "Record again…" on errors unless `record_hint=False` (the finder's own errors pass it).
+- **Eval cache key** = model | `PROMPT_VERSION` | hash of `corpus.index_text()` | story, so a rebuilt `sections.json` re-scores by itself; a prompt change still needs a `PROMPT_VERSION` bump.
+- **Sub-section fallback:** `finder._canon` turns an unknown sub-section of a known section into the section (`BNS 318(9)` → `BNS 318`); `corpus.normalize_ref` itself stays strict.
+- **Token cost:** `app/drafting/llm.py` holds `TokenUsage` (`input` includes `cached`) and the gpt-5.4-mini price constants; `cost_usd()` is the only place prices live.
+- **v2.0 cost discipline (owner's order):** testing must stay under about $1 of API spend. Unit and route tests use fakes. The scoring script caches responses and stops at `--max-usd`. Tune on `--subset 10` and run the full set only at milestones. Use low reasoning effort, and generate explanations only on request.
+
+- **Bare acts (v2.0):** India Code moved to indiacode.gov.in (a DSpace 7 app); old indiacode.nic.in links 404. Find PDFs with its REST API: `/server/api/discover/search/objects?query=dc.title:"…"&dsoType=ITEM`, then the item's `ORIGINAL` bundle → bitstreams → `content`. Pick the item whose state is CENTRAL. `sections.json` is generated: rebuild with `build_sections.py`, don't hand-edit (NI 138 lives as a constant in the script).
+- **Test set (v2.0):** `evals/section_finder/cases.jsonl` labels are the sections a court upheld, converted IPC→BNS only through `ipc_bns.json`. A case that needs an IPC section missing from the table means adding that row from the CAPT PDF, with a `tests/bns/test_mapper.py` case. Indian Kanoon search only works with quoted phrases (long unquoted queries return junk) and returns occasional 502s.
 - **Sarvam** sync STT rejects audio over **30 s** (HTTP 400), so audio is split into 25 s chunks. Model `saarika:v2.5`, header `api-subscription-key`, response field `transcript`.
 - **OpenAI** model is `gpt-5.4-mini` (env `OPENAI_MODEL`). Use `client.chat.completions.parse(..., response_format=PydanticModel)`. Don't pass `temperature`.
 - **SQLite reuses ids** after a delete, so compare workspaces by `token` in tests.

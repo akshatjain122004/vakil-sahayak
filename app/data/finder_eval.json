@@ -1,0 +1,9 @@
+{
+  "cases": 46,
+  "main_hit": 0.861,
+  "recall5": 0.782,
+  "no_match_acc": 0.9,
+  "model": "gpt-5.4-mini",
+  "prompt_version": "s1",
+  "date": "2026-12-20"
+}

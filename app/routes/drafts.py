@@ -15,7 +15,7 @@ from app.deps import get_extractor, get_narrative_writer, get_today, get_transcr
 from app.drafting.doctypes import DOC_TYPES, FIELD_LABELS, validate_facts
 from app.drafting.llm import LLMUnavailable
 from app.drafting.render import _TEMPLATES
-from app.limits import LIMIT_MESSAGE, QuotaExceeded, consume_quota
+from app.limits import LIMIT_MESSAGE, QuotaExceeded, consume_quota, refund_quota
 from app.models import Advocate, Case
 from app.services import drafts as svc
 from app.stt.audio import AudioTooLong
@@ -115,6 +115,7 @@ def create(request: Request, doc_type: str = Form(...), language: str = Form(...
     except svc.DraftNotFound:
         raise HTTPException(404, "Case not found") from None
     except LLMUnavailable:
+        refund_quota(session, advocate.id, "llm", today)
         return _new_page(request, session, advocate, status_code=503, error=LLM_DOWN, transcript=transcript,
                          doc_type=doc_type, language=language, case_id=cid)
     return RedirectResponse(f"/drafts/{draft.id}/confirm", status_code=303)
@@ -162,9 +163,11 @@ async def confirm_submit(request: Request, draft_id: int, advocate: Advocate = D
     draft = _draft_or_404(session, advocate, draft_id)
     form = {k: v for k, v in (await request.form()).items() if isinstance(v, str)}
     advocate_id = advocate.id
+    charged = []
 
     def charge():
         consume_quota(session, advocate_id, "llm", today, settings)
+        charged.append(True)
 
     try:
         issues = await run_in_threadpool(svc.confirm_draft, session, advocate, draft, form, writer, today, charge)
@@ -172,6 +175,8 @@ async def confirm_submit(request: Request, draft_id: int, advocate: Advocate = D
         session.refresh(draft)
         return _confirm_page(request, advocate, draft, form, [], status_code=429, error=LIMIT_MESSAGE)
     except LLMUnavailable:
+        if charged:
+            refund_quota(session, advocate_id, "llm", today)
         return _confirm_page(request, advocate, draft, form, [], status_code=503, error=LLM_DOWN)
     if issues:
         return _confirm_page(request, advocate, draft, form, issues)

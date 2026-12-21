@@ -1,0 +1,4 @@
+{% if accuracy %}{% set pct = "%.0f%%" % (accuracy.main_hit * 100) %}
+<p class="hint">{{ t("Tested on %d cases from published judgments: main section in the top 5 in %s." % (accuracy.cases, pct),
+                     "प्रकाशित निर्णयों के %d मामलों पर जाँचा गया: %s में मुख्य धारा पहले 5 में।" % (accuracy.cases, pct)) }}</p>
+{% endif %}

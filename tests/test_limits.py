@@ -5,7 +5,7 @@ from sqlmodel import select
 
 from app.cases.source import MockCaseSource
 from app.deps import get_extractor, get_narrative_writer, get_today, get_transcriber
-from app.limits import QuotaExceeded, RateLimiter, client_ip, consume_quota
+from app.limits import QuotaExceeded, RateLimiter, client_ip, consume_quota, refund_quota
 from app.models import Advocate, Usage
 from app.stt.audio import AudioTooLong
 from app.workspace import create_workspace
@@ -22,6 +22,27 @@ def _ws(session, seed=1):
 
 
 # --- consume_quota ---
+
+def _counts(session, adv_id, kind="llm"):
+    session.expire_all()
+    rows = {u.scope: u.count for u in session.exec(select(Usage).where(Usage.day == TODAY, Usage.kind == kind)).all()}
+    return rows.get(f"ws:{adv_id}", 0), rows.get("global", 0)
+
+
+def test_refund_gives_the_call_back(session, settings):
+    a = _ws(session)
+    for _ in range(20):
+        consume_quota(session, a.id, "llm", TODAY, settings)
+    refund_quota(session, a.id, "llm", TODAY)
+    assert _counts(session, a.id) == (19, 19)
+    consume_quota(session, a.id, "llm", TODAY, settings)   # the refunded call can be used again
+
+
+def test_refund_never_goes_below_zero(session, settings):
+    a = _ws(session)
+    refund_quota(session, a.id, "llm", TODAY)
+    assert _counts(session, a.id) == (0, 0)
+
 
 def test_11th_stt_for_one_workspace_is_refused(session, settings):
     a, b = _ws(session, 1), _ws(session, 2)

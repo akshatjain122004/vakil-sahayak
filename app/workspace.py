@@ -12,7 +12,7 @@ from app.config import Settings, get_settings
 from app.db import get_session
 from app.deps import get_case_source, get_today
 from app.limits import TooManyWorkspaces, client_ip
-from app.models import Advocate, BriefingLog, Case, Client, Deadline, Draft, Hearing, Usage
+from app.models import Advocate, BriefingLog, Case, Client, Deadline, Draft, FinderQuery, Hearing, Usage
 
 COOKIE_NAME = "vs_ws"
 COOKIE_MAX_AGE = 60 * 60 * 24 * 30
@@ -41,7 +41,7 @@ def create_workspace(session: Session, source: CaseSource, today: date) -> Advoc
 
 
 def _delete_children(session: Session, advocate_id: int) -> None:
-    for model in (Deadline, Draft, Hearing, Case, Client, BriefingLog):
+    for model in (Deadline, Draft, Hearing, Case, Client, BriefingLog, FinderQuery):
         session.exec(delete(model).where(model.advocate_id == advocate_id))
     session.exec(delete(Usage).where(Usage.scope == f"ws:{advocate_id}"))
 

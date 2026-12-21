@@ -1,0 +1,7 @@
+<form method="post" action="/sections/{{ q.id }}/explain"
+      hx-post="/sections/{{ q.id }}/explain" hx-target="#fit-{{ n }}-body" hx-swap="innerHTML"
+      hx-disabled-elt="find button">
+  <input type="hidden" name="ref" value="{{ ref }}">
+  <button type="submit" class="secondary small">{% if retry %}{{ tt("Try again", "फिर से प्रयास करें") }}{% else %}{{ tt("Explain fit", "उपयुक्तता समझाएँ") }}{% endif %}
+    <span class="htmx-indicator">…</span></button>
+</form>

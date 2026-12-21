@@ -221,3 +221,29 @@ pre.briefing { white-space: pre-wrap; word-wrap: break-word; font-family: var(--
 .primary .gloss, .rec .gloss { color: rgba(255, 255, 255, .82); font-weight: 400; }
 .speak > span:last-child { display: flex; flex-direction: column; align-items: flex-start; text-align: left; line-height: 1.25; }
 .small .gloss { font-size: .75em; }
+
+/* Section finder (v2.0): one ruled row per suggested section */
+.finds { margin-top: .6rem; }
+.find { padding: 14px 0; border-bottom: 1px solid var(--rule); scroll-margin-top: 12px; }
+.find-head { margin: 0; }
+.find-ref { display: inline-block; background: var(--manila); font-family: var(--serif); padding: 1px 8px;
+  margin-right: 6px; border-radius: 3px; }
+.find-reason { margin: .35rem 0 .4rem; }
+.points { margin: 0 0 1rem; padding-left: 1.2rem; }
+.points li { margin: .2rem 0; }
+details.bare, details.story { margin: .4rem 0 .6rem; }
+details.bare summary, details.story summary { cursor: pointer; color: var(--tape-dark); min-height: 32px; }
+.bare-text { white-space: pre-wrap; font-size: .92rem; background: var(--sheet); border-left: 3px solid var(--rule);
+  padding: 8px 12px; margin: .4rem 0; }
+.find form .small { width: auto; display: inline-block; }
+.htmx-indicator { display: none; }
+.htmx-request .htmx-indicator { display: inline; }
+.fit { border-left: 3px solid var(--seal); padding: 4px 0 4px 12px; margin: .4rem 0; }
+.fit-summary { margin: 0 0 .5rem; }
+.ingredients { list-style: none; margin: 0 0 .6rem; padding: 0; }
+.ing { padding: 6px 0; border-top: 1px solid var(--rule); }
+.ing-status { display: inline-block; min-width: 4.5rem; font-weight: 700; font-size: .85rem; }
+.ing-met .ing-status { color: var(--seal); }
+.ing-unclear .ing-status { color: var(--amber); }
+.ing-not_met .ing-status { color: var(--tape-dark); }
+.asks { margin: .2rem 0 .6rem; padding-left: 1.3rem; }
