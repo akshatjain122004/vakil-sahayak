@@ -1,6 +1,6 @@
-from typing import get_args
-
+import re
 from datetime import date
+from typing import get_args
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Request, UploadFile
 from fastapi.responses import HTMLResponse, RedirectResponse, Response
@@ -25,6 +25,8 @@ from app.workspace import get_workspace
 
 router = APIRouter(prefix="/drafts")
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
+MAX_TEXT = 5000   # characters per transcript or confirm field: bounds the tokens one quota unit can buy
+TOO_LONG = ("Please shorten the text to 5,000 characters.", "कृपया पाठ 5,000 अक्षरों तक छोटा करें।")
 LLM_DOWN = ("The drafting service is unavailable right now. Please try again in a minute.",
             "ड्राफ्टिंग सेवा अभी उपलब्ध नहीं है। कृपया एक मिनट बाद पुनः प्रयास करें।")
 
@@ -101,7 +103,10 @@ def create(request: Request, doc_type: str = Form(...), language: str = Form(...
            today: date = Depends(get_today), settings: Settings = Depends(get_settings)):
     if doc_type not in {dt.key for dt in available_doc_types()} or language not in svc.LANGS:
         raise HTTPException(422, "Unknown document type or language")
-    cid = int(case_id) if case_id.strip().isdigit() else None
+    cid = int(case_id) if re.fullmatch(r"\d{1,9}", case_id.strip()) else None   # ASCII only, fits Postgres int
+    if len(transcript) > MAX_TEXT:
+        return _new_page(request, session, advocate, status_code=422, doc_type=doc_type, language=language,
+                         case_id=cid, transcript=transcript, error=TOO_LONG)
     if not transcript.strip():
         return _new_page(request, session, advocate, status_code=422, doc_type=doc_type, language=language,
                          case_id=cid, error=("Please record or type the facts first.",
@@ -162,6 +167,8 @@ async def confirm_submit(request: Request, draft_id: int, advocate: Advocate = D
                          today: date = Depends(get_today), settings: Settings = Depends(get_settings)):
     draft = _draft_or_404(session, advocate, draft_id)
     form = {k: v for k, v in (await request.form()).items() if isinstance(v, str)}
+    if any(len(v) > MAX_TEXT for v in form.values()):
+        return _confirm_page(request, advocate, draft, form, [], status_code=422, error=TOO_LONG)
     advocate_id = advocate.id
     charged = []
 

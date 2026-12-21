@@ -256,3 +256,36 @@ def test_narrative_failure_refunds_quota(client, session, fakes):
     client.app.dependency_overrides[get_narrative_writer] = lambda: _Down()
     r = client.post(f"/drafts/{draft_id}/confirm", data=_form())
     assert r.status_code == 503 and _llm_used(session) == before
+
+
+# --- v1 minors: odd case ids, length caps ---
+
+@pytest.mark.parametrize("case_id", ["²", "12345678901234567890", "-1", "1.5"])
+def test_odd_case_id_is_ignored_not_a_500(client, fakes, case_id):
+    r = client.post("/drafts", data={"doc_type": "s138_notice", "language": "hi", "transcript": "x",
+                                     "case_id": case_id}, follow_redirects=False)
+    assert r.status_code == 303
+
+
+def test_case_id_of_nine_digits_still_looked_up(client, fakes):
+    r = client.post("/drafts", data={"doc_type": "s138_notice", "language": "hi", "transcript": "x",
+                                     "case_id": "999999999"})
+    assert r.status_code == 404   # parsed, then not found in this workspace
+
+
+def test_transcript_over_5000_chars_rejected_without_charge(client, session, fakes):
+    long = "क" * 5001
+    r = client.post("/drafts", data={"doc_type": "s138_notice", "language": "hi", "transcript": long, "case_id": ""})
+    assert r.status_code == 422 and "5,000" in r.text
+    assert fakes["extractor"].calls == [] and _llm_used(session) == 0
+    ok = client.post("/drafts", data={"doc_type": "s138_notice", "language": "hi", "transcript": "क" * 5000,
+                                      "case_id": ""}, follow_redirects=False)
+    assert ok.status_code == 303
+
+
+def test_confirm_field_over_5000_chars_rejected_without_charge(client, session, fakes):
+    draft_id = _new_draft(client)
+    before = _llm_used(session)
+    r = client.post(f"/drafts/{draft_id}/confirm", data=_form(drawer_address="x" * 5001))
+    assert r.status_code == 422 and "5,000" in r.text
+    assert fakes["writer"].calls == [] and _llm_used(session) == before
