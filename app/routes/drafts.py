@@ -89,9 +89,11 @@ def transcribe(request: Request, audio: UploadFile = File(...), typed: str = For
             heard = transcriber.transcribe(data, max_seconds=settings.max_audio_seconds)
             text = f"{typed.strip()}\n{heard}".strip() if typed.strip() else heard
         except AudioTooLong as e:
+            refund_quota(session, advocate.id, "stt", today)
             error = (f"The recording is longer than {e.limit} s. Please record a shorter clip.",
                      f"रिकॉर्डिंग {e.limit} सेकंड से लंबी है। कृपया छोटी रिकॉर्डिंग करें।")
         except TranscriptionFailed:
+            refund_quota(session, advocate.id, "stt", today)
             error = ("Could not transcribe the recording.", "रिकॉर्डिंग को लिखित रूप में नहीं बदला जा सका।")
     return _page(request, "drafts/_transcript.html", advocate, transcript=text, error=error)
 

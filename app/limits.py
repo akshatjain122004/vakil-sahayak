@@ -134,3 +134,22 @@ def rate_limit_middleware(limiter: RateLimiter):
                 return HTMLResponse(TOO_MANY_HTML, status_code=429)
         return await call_next(request)
     return middleware
+
+
+UPLOAD_PATHS = ("/drafts/transcribe",)
+MAX_UPLOAD_REQUEST = 10 * 1024 * 1024 + 256 * 1024   # the 10 MB clip plus room for the form's other fields
+TOO_LARGE_HTML = """<p class="alert" role="alert">रिकॉर्डिंग बहुत बड़ी है। / The recording is too large.</p>"""
+
+
+def upload_limit_middleware():
+    """Refuse an oversized upload from its Content-Length, before Starlette spools the body to disk."""
+    async def middleware(request, call_next):
+        if request.method == "POST" and request.url.path in UPLOAD_PATHS:
+            length = request.headers.get("content-length", "")
+            if not length.isascii() or not length.isdigit():
+                return HTMLResponse(TOO_LARGE_HTML.replace("बहुत बड़ी है", "का आकार नहीं बताया गया")
+                                    .replace("too large", "missing its size"), status_code=411)
+            if int(length) > MAX_UPLOAD_REQUEST:
+                return HTMLResponse(TOO_LARGE_HTML, status_code=413)
+        return await call_next(request)
+    return middleware

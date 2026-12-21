@@ -85,3 +85,22 @@ def test_briefing_lists_deadlines_in_next_7_days_only():
 
 def test_briefing_no_deadline_section_when_none():
     assert "आगामी समय-सीमा" not in briefing_text("R", "hi", TODAY, CASES, [])
+
+
+# --- briefing deadline lines name the case and say "estimated" / holiday filing date ---
+
+def test_briefing_deadline_names_case_and_marks_estimated():
+    dl = Deadline(advocate_id=1, case_id=5, key="complaint_last_day", label_en="Last day to file complaint",
+                  label_hi="परिवाद दायर करने की अंतिम तिथि", due=date(2026, 12, 13),
+                  filing_allowed_on=date(2026, 12, 14), estimated=True)
+    en = briefing_text("R", "en", TODAY, [], [dl], case_titles={5: "Jain vs Kumar"})
+    assert "13.12.2026 — Last day to file complaint — Jain vs Kumar (estimated)" in en
+    assert "holiday: may be filed on 14.12.2026" in en
+    hi = briefing_text("R", "hi", TODAY, [], [dl], case_titles={5: "Jain vs Kumar"})
+    assert "13.12.2026 — परिवाद दायर करने की अंतिम तिथि — Jain vs Kumar (अनुमानित)" in hi
+    assert "अवकाश: 14.12.2026 को दायर कर सकते हैं" in hi
+
+
+def test_briefing_deadline_without_case_title_or_estimate_is_unchanged():
+    dl = _dl("Payment due", "भुगतान की अंतिम तिथि", date(2026, 12, 12))
+    assert "• 12.12.2026 — Payment due\n" in briefing_text("R", "en", TODAY, [], [dl])

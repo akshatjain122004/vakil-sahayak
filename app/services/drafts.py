@@ -11,6 +11,7 @@ from sqlmodel import Session, delete, select
 
 from app.clock import IST
 from app.deadlines.s138 import S138Timeline, compute_s138_timeline
+from app.config import get_settings
 from app.drafting.doctypes import DOC_TYPES, FIELD_LABELS, FactIssue, validate_facts
 from app.drafting.render import render_docx, render_draft_text
 from app.models import Advocate, Case, Client, Deadline, Draft
@@ -182,10 +183,13 @@ def draft_docx(session: Session, draft: Draft, lang: str, writer) -> bytes:
     return render_docx(draft_text(session, draft, lang, writer), lang)
 
 
-def draft_timeline(draft: Draft, today: date) -> S138Timeline | None:
+def draft_timeline(draft: Draft, today: date, transit_days: int | None = None) -> S138Timeline | None:
+    """The s138 timeline; delivery is estimated as dispatch + transit_days (default: ASSUMED_TRANSIT_DAYS)."""
     if not DOC_TYPES[draft.doc_type].has_s138_timeline or draft.status != "confirmed":
         return None
+    if transit_days is None:
+        transit_days = get_settings().assumed_transit_days
     f = facts_of(draft)
     return compute_s138_timeline(cheque_date=f.cheque_date, presentation_date=f.presentation_date,
                                  memo_date=f.memo_date, dispatch_date=draft_day(draft), delivery_date=None,
-                                 today=today)
+                                 transit_days=transit_days, today=today)

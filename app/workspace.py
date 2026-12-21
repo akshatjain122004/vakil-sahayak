@@ -1,9 +1,10 @@
 """Anonymous demo workspaces. A workspace is an Advocate row, identified by a signed cookie."""
 from datetime import date, datetime, timedelta
+from urllib.parse import urlencode
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
-from itsdangerous import BadSignature, TimestampSigner
+from itsdangerous import BadSignature, TimestampSigner, URLSafeTimedSerializer
 from sqlmodel import Session, delete, select
 
 from app.cases.source import CaseSource
@@ -18,8 +19,15 @@ COOKIE_NAME = "vs_ws"
 COOKIE_MAX_AGE = 60 * 60 * 24 * 30
 
 
+LOGIN_LINK_MAX_AGE = 24 * 3600   # seconds a sign-in link works
+
+
 def _signer(settings: Settings) -> TimestampSigner:
     return TimestampSigner(settings.secret_key, salt="workspace")
+
+
+def _login_serializer(settings: Settings) -> URLSafeTimedSerializer:
+    return URLSafeTimedSerializer(settings.secret_key, salt="login-link")
 
 
 def _seed(session: Session, advocate: Advocate, source: CaseSource, today: date) -> None:
@@ -120,18 +128,31 @@ def apply_cookie(request: Request, response, settings: Settings) -> None:
 router = APIRouter()
 
 
-@router.get("/w/{token}")
-def magic_link(token: str, request: Request, next: str = "/", session: Session = Depends(get_session),
+def login_link(settings: Settings, advocate: Advocate, next_path: str = "/") -> str:
+    """'/w/<code>?next=…': signs into this workspace for LOGIN_LINK_MAX_AGE. The code carries the workspace id,
+    signed and dated, never the master token, so a link that lands in access logs stops working after a day."""
+    code = _login_serializer(settings).dumps(advocate.id)
+    return f"/w/{code}?{urlencode({'next': local_path(next_path)}, safe='/')}"
+
+
+@router.get("/w/{code}")
+def magic_link(code: str, request: Request, next: str = "/", session: Session = Depends(get_session),
                settings: Settings = Depends(get_settings)):
-    advocate = session.exec(select(Advocate).where(Advocate.token == token)).first()
+    try:
+        advocate_id = _login_serializer(settings).loads(code, max_age=LOGIN_LINK_MAX_AGE)
+    except BadSignature:   # includes SignatureExpired
+        advocate_id = None
+    advocate = session.get(Advocate, advocate_id) if isinstance(advocate_id, int) else None
     if advocate is None:
-        raise HTTPException(404, "Workspace not found or expired")
+        raise HTTPException(404, "Link expired or workspace not found")
     _issue_cookie(request, advocate, settings)
-    return RedirectResponse(_local_path(next), status_code=303)
+    return RedirectResponse(local_path(next), status_code=303)
 
 
-def _local_path(path: str) -> str:
-    """Only a path on this site: "/x", never "//host", "/\\host" or a full URL."""
-    if path.startswith("/") and not path.startswith(("//", "/\\")):
+def local_path(path: str) -> str:
+    """Only a path on this site: "/x", never "//host", "/\\host", a full URL, or one hiding a tab, newline or
+    other control character (browsers drop those, turning "/<tab>/host" into "//host"). The one redirect check."""
+    if (path.startswith("/") and not path.startswith(("//", "/\\"))
+            and not any(ord(c) < 0x20 or c == "\x7f" for c in path)):
         return path
     return "/"

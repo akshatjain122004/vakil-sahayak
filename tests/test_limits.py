@@ -257,3 +257,26 @@ def test_confirm_refused_by_quota_leaves_confirmed_draft_unchanged(client, sessi
     session.expire_all()
     d = session.get(Draft, draft_id)
     assert d.facts_json == before and d.status == "confirmed"
+
+
+# --- web transcription failures give the stt call back ---
+
+def _stt_used(session):
+    session.expire_all()
+    return sum(u.count for u in session.exec(select(Usage).where(Usage.kind == "stt",
+                                                                 Usage.scope.startswith("ws:"))).all())
+
+
+@pytest.mark.parametrize("error", ["too_long", "failed"])
+def test_failed_transcription_refunds_stt(client, session, fakes, error):
+    from app.stt.sarvam import TranscriptionFailed
+    exc = AudioTooLong(120, 90) if error == "too_long" else TranscriptionFailed("sarvam HTTP 500")
+    client.app.dependency_overrides[get_transcriber] = lambda: FakeTranscriber(error=exc)
+    client.post("/drafts/transcribe", files=_audio())
+    assert _stt_used(session) == 0
+
+
+def test_upload_over_10_mb_refused_before_reading(client, session, fakes):
+    big = b"x" * (10 * 1024 * 1024 + 300 * 1024)
+    r = client.post("/drafts/transcribe", files={"audio": ("clip.webm", big, "audio/webm")})
+    assert r.status_code == 413 and _stt_used(session) == 0

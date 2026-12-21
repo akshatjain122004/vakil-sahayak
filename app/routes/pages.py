@@ -13,15 +13,10 @@ from app.messaging.notifier import Notifier
 from app.services.briefing import build_briefing, send_briefing
 from app.models import Advocate, Case, Deadline
 from app.templating import page
-from app.workspace import get_workspace, reset_workspace
+from app.workspace import get_workspace, local_path, reset_workspace
 
 router = APIRouter()
 DEADLINE_DAYS = 7
-
-
-def safe_next(next_url: str) -> str:
-    """Only same-site paths: "/x" yes, "//evil.example" or "https://…" no."""
-    return next_url if next_url.startswith("/") and not next_url.startswith("//") else "/"
 
 
 @router.get("/", response_class=HTMLResponse)
@@ -73,7 +68,7 @@ def set_language(lang: str = Form(...), next: str = Form("/"), advocate: Advocat
     advocate.language = lang
     session.add(advocate)
     session.commit()
-    return RedirectResponse(safe_next(next), status_code=303)
+    return RedirectResponse(local_path(next), status_code=303)
 
 
 @router.post("/reset")

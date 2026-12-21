@@ -52,8 +52,23 @@ def _stage(stage: str, lang: str) -> str:
     return STAGE_HI.get(stage.strip().lower(), stage) if lang == "hi" else stage
 
 
+def deadline_line(due: date, label: str, lang: str, *, case_title: str | None = None, estimated: bool = False,
+                  filing_allowed_on: date | None = None) -> str:
+    """'• 13.12.2026 — Last day to file complaint — Jain vs Kumar (estimated); holiday: may be filed on 14.12.2026'."""
+    hi = lang == "hi"
+    line = f"• {due.strftime('%d.%m.%Y')} — {label}"
+    if case_title:
+        line += f" — {case_title}"
+    if estimated:
+        line += " (अनुमानित)" if hi else " (estimated)"
+    if filing_allowed_on and filing_allowed_on != due:
+        day = filing_allowed_on.strftime("%d.%m.%Y")
+        line += f"; अवकाश: {day} को दायर कर सकते हैं" if hi else f"; holiday: may be filed on {day}"
+    return line
+
+
 def briefing_text(advocate_name: str, lang: str, today: date, cases: list[Case],
-                  deadlines: list[Deadline]) -> str:
+                  deadlines: list[Deadline], case_titles: dict[int, str] | None = None) -> str:
     hi = lang == "hi"
     day = today.strftime("%d.%m.%Y")
     lines = [f"सुप्रभात {advocate_name} जी 🙏" if hi else f"Good morning {advocate_name} 🙏"]
@@ -75,7 +90,9 @@ def briefing_text(advocate_name: str, lang: str, today: date, cases: list[Case],
         lines.append("")
         lines.append("आगामी समय-सीमा:" if hi else "Upcoming deadlines:")
         for d in upcoming:
-            lines.append(f"• {d.due.strftime('%d.%m.%Y')} — {d.label_hi if hi else d.label_en}")
+            lines.append(deadline_line(d.due, d.label_hi if hi else d.label_en, lang,
+                                       case_title=(case_titles or {}).get(d.case_id), estimated=d.estimated,
+                                       filing_allowed_on=d.filing_allowed_on))
         lines.append("(भरोसा करने से पहले जाँच लें)" if hi else "(verify before relying)")
     lines.append("")
     lines.append(REVIEW_LABEL_HI if hi else REVIEW_LABEL_EN)

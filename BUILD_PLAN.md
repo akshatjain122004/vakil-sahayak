@@ -41,8 +41,8 @@ This file tracks status. **Update it at the end of every task** (see "How to upd
 | 10 | Section finder web | 25–26 | ✅ Complete |
 | 11 | v2.0 review & release | — | ✅ 2026-12-21 |
 
-**Next task:** none planned. Still open from v1.0: record the demo video. Remaining minors are under "Deferred minors"; new work goes on a feature branch off `main`.
-**Test suite:** 437 passing (`uv run pytest -q`), after four v1 minors were fixed on `fix/v1-minors` (2026-12-21).
+**Next task:** merge `fix/remaining-minors` (the last deferred minors, 2026-12-21) into `main` once the owner says so. Still open from v1.0: record the demo video.
+**Test suite:** 472 passing (`uv run pytest -q`), after the remaining deferred minors were fixed on `fix/remaining-minors` (2026-12-21).
 **Live:** https://vakil-sahayak.onrender.com (`/healthz` → `{"ok":true}`, checked 2026-12-21 after the v2.0 deploy).
 
 Legend: ✅ complete · 🟡 in progress · ⬜ not started · ⛔ blocked
@@ -364,25 +364,33 @@ Each entry: what was decided, why, and the cost if wrong.
 | v1 fix | IPC→BNS `normalize` also reads Devanagari digits (४२०), "आईपीसी", "की", a bare "s"/"s." and the letters ए/बी (498-ए, 120-बी) | Phase 7 deferred minor | None |
 | v1 fix | `normalize_in_phone` accepts the 0091 prefix and a trunk 0 after +91 ("+91 098290 12345") | The client form accepted them but WhatsApp links silently fell back to the contact picker | None |
 | v1 fix | Merged `fix/v1-minors` into `main` on the owner's go-ahead (merge 565bd1e, 437 green on main), Render deployed 2026-12-21. Live check (no paid calls): `/healthz` ok; `/bns` answers BNS 318(4) for "धारा ४२०" and "420 आईपीसी"; `case_id=²` → 422 (empty facts), not a 500; a 5,001-char transcript → 422 "shorten the text to 5,000" | Release check | The phone fix is checked by tests only (no live client with a phone number) |
+| v1 fix | `draft_timeline(draft, today, transit_days=None)` reads `ASSUMED_TRANSIT_DAYS` through `get_settings()` when not given | Task 9 deferred minor | None |
+| v1 fix | `upload_limit_middleware` refuses `POST /drafts/transcribe` over 10 MB + 256 KB from `Content-Length` (413), or with no length (411), before the body is spooled; the route's own check covers the 256 KB gap | Starlette spooled 10 MB+ to disk first | A client that streams without Content-Length is refused; browsers' fetch with FormData always sends it |
+| v1 fix | STT refunds: the web transcribe route refunds on `AudioTooLong` / `TranscriptionFailed`; the bot's voice path refunds the last charged step on a too-long clip, a failed transcription or decode, a failed download, or `LLMUnavailable` (earlier successful steps stay charged) | Closes the STT minor and the Telegram part of P11 minor 6 | None |
+| v1 fix | Briefing and bot timeline lines share `messages.deadline_line`: case title (briefing), "(estimated)" / "(अनुमानित)", and "holiday: may be filed on …" when that differs from the due date | Phase 7 deferred minor | None |
+| v1 fix | `strip_citations(text, parties)`: an "X vs Y" whose two words both belong to this draft's party names (`PARTY_FIELDS`, never bank/court/advocate) or "State" is kept; the rest of `_CITATION` still applies. An emptied slot renders "[To be completed by the advocate]" / "[अधिवक्ता द्वारा भरा जाए]"; a Devanagari fact the filter would change falls back to the English value | Phase 7 deferred minor. The safety invariant holds: no other case's name, law report, court or precedent word gets through | A Hindi "X बनाम Y" title is still dropped (party names are stored in English) |
+| v1 fix | One redirect check, `workspace.local_path` (`safe_next` removed); it also refuses control characters. `safe_next` on the language switch let `/\host` through, an open redirect | Phase 7 deferred minor | None |
+| v1 fix | Bot `/start` without a payload answers HELP; a failed `send_document` replies with a 24-hour link to the draft | Phase 7 deferred minor | None |
+| v1 fix | Sign-in links are `/w/<code>` from `login_link`: the workspace id signed and dated, 24 hours; `/w/<master token>` now 404s; uvicorn access logs show `/w/…` | Master token reached access logs | Old `/w/<token>` links already sent in Telegram chats stop working (the bot sends a fresh one next time) |
 | 22 | Cache file is rewritten after each paid call, and cached cases are still scored after the cap is hit | A crash or the cap never throws away an answer already paid for | None |
 
 ## Deferred minors
 
-- Task 9: `draft_timeline` uses the default 7 transit days, not `settings.assumed_transit_days`.
+- ~~Task 9: `draft_timeline` uses the default 7 transit days, not `settings.assumed_transit_days`.~~ Fixed 2026-12-21.
 - Phase 7 review (2026-12-10), minors not fixed before merge:
   - ~~`case_id` on `POST /drafts`: `"²".isdigit()` is true, so `int()` gives a 500; very large ids overflow Postgres `integer`.~~ Fixed 2026-12-21.
   - ~~No length cap on the transcript and the confirm free-text fields.~~ Fixed 2026-12-21 (5,000 characters).
-  - The 10 MB upload check runs after Starlette has spooled the body; reject on `Content-Length` in middleware.
-  - STT quota is charged for clips that turn out too long or undecodable, and for a failed Telegram download.
-  - Briefing deadline lines don't name the case or mark "estimated"; the bot timeline omits "estimated" and the holiday `filing_allowed_on` date.
+  - ~~The 10 MB upload check runs after Starlette has spooled the body.~~ Fixed 2026-12-21 (`upload_limit_middleware`).
+  - ~~STT quota is charged for clips that turn out too long or undecodable, and for a failed Telegram download.~~ Fixed 2026-12-21 (refunded).
+  - ~~Briefing deadline lines don't name the case or mark "estimated"; the bot timeline omits them too.~~ Fixed 2026-12-21.
   - ~~IPC→BNS: "420 आईपीसी", "धारा ४२०" (Devanagari digits) and "s. 420" answer "not in table".~~ Fixed 2026-12-21.
   - ~~`normalize_in_phone` rejects "0091 98290 12345" and "+91 098290 12345".~~ Fixed 2026-12-21.
-  - `strip_citations` drops any sentence with "X vs Y"; if a slot loses everything it renders empty (a bare "2. " in the s138 notice). The Devanagari `_facts` values don't pass through it.
+  - ~~`strip_citations` drops any sentence with "X vs Y"; an emptied slot renders empty; Devanagari `_facts` values skip it.~~ Fixed 2026-12-21.
   - ~~htmx is loaded from unpkg with no SRI.~~ Fixed in Task 25 (self-hosted).
-  - Two redirect sanitisers (`safe_next` in `pages.py`, `_local_path` in `workspace.py`); merge into one.
-  - Bot: `/start` with no payload says "link expired" (should show help); a failed `send_document` is only logged, so the user never hears back.
+  - ~~Two redirect sanitisers; merge into one.~~ Fixed 2026-12-21 (`workspace.local_path`; `safe_next` also let `/\host` through).
+  - ~~Bot: `/start` with no payload says "link expired"; a failed `send_document` is only logged.~~ Fixed 2026-12-21.
   - ~~`render.yaml` deploys `branch: feat/mvp`; switch to `main` at merge.~~ Done 2026-12-19.
-  - The `/w/{token}` master token appears in URL paths, so it reaches uvicorn and Cloudflare access logs.
+  - ~~The `/w/{token}` master token appears in URL paths.~~ Fixed 2026-12-21 (24-hour signed codes, access log redacted).
 - Phase 7 review, set aside by the reviewer and confirmed as already ruled: national-only holiday calendar (logged; dates say "verify"), the uncounted other-language narrative (Task 16), Telegram voice costing 1 stt + 2 llm (Task 18), link tokens never rotating (Task 14), the in-memory rate limiter, webhook answering 200 before processing (spec §218), login CSRF through `/w/{token}` (demo data only), per-workspace quotas bypassed with fresh cookies (the global cap bounds spend; R5 now bounds storage), notice date fixed to creation day (Task 9), legal accuracy of templates and the BNS table (advocate review).
 
 ---

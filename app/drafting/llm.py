@@ -68,10 +68,31 @@ def _sentences(line: str) -> list[str]:
     return [s for s in out if s.strip()]
 
 
-def strip_citations(text: str) -> str:
+_VS = re.compile(r"(\w+)\s+(?:v\.|vs\.?|versus)\s+(\w+)", re.IGNORECASE)
+PARTY_FIELDS = ("complainant_name", "drawer_name", "sender_name", "recipient_name", "deponent_name",
+                "relation_name", "accused_name")   # people in this matter, never bank, court or advocate
+
+
+def party_names(facts: BaseModel) -> tuple[str, ...]:
+    return tuple(v for f in PARTY_FIELDS if isinstance(v := getattr(facts, f, None), str) and v.strip())
+
+
+def _is_citation(sentence: str, party_words: set[str]) -> bool:
+    """A sentence cites case law, unless its only 'X vs Y' is this matter's own parties (or State vs a party)."""
+    def own(m: re.Match) -> str:
+        left, right = m.group(1).lower(), m.group(2).lower()
+        return "" if left in party_words and right in party_words else m.group(0)
+    return bool(_CITATION.search(_VS.sub(own, sentence) if party_words else sentence))
+
+
+def strip_citations(text: str, parties: tuple[str, ...] | list[str] = ()) -> str:
+    """Drop every sentence that cites case law. `parties`: this draft's own party names, which may appear as
+    'X vs Y' (the matter's own title); law reports, courts and precedent words are still dropped."""
+    words = {w.lower() for p in parties for w in re.findall(r"\w+", p) if len(w) > 1}
+    party_words = words | {"state"} if words else set()
     lines = []
     for line in text.splitlines():
-        kept = [s.strip() for s in _sentences(line) if not _CITATION.search(s)]
+        kept = [s.strip() for s in _sentences(line) if not _is_citation(s, party_words)]
         if kept:
             lines.append(" ".join(kept))
     return "\n".join(lines).strip()
@@ -202,6 +223,9 @@ def _display_facts(facts: BaseModel, lang: str) -> dict:
     return out
 
 
+EMPTY_SLOT = {"en": "[To be completed by the advocate]", "hi": "[अधिवक्ता द्वारा भरा जाए]"}   # filter emptied it
+
+
 class NarrativeWriter:
     def __init__(self, client, model: str):
         self.client, self.model = client, model
@@ -226,7 +250,8 @@ class NarrativeWriter:
         )
         user = "Facts (JSON):\n" + json.dumps(_display_facts(facts, lang), ensure_ascii=False)
         parsed = _parse(self.client, self.model, system, user, slots_model)
-        out: dict = {s: strip_citations(getattr(parsed, s)) for s in dt.narrative_slots}
+        parties = party_names(facts)
+        out: dict = {s: strip_citations(getattr(parsed, s), parties) or EMPTY_SLOT[lang] for s in dt.narrative_slots}
         amount = getattr(facts, "amount", None)
         if hindi and amount:  # English amount words must never stay inside a Hindi draft
             en_words, hi_words = amount_in_words(amount, "en"), amount_in_words(amount, "hi")
@@ -235,6 +260,7 @@ class NarrativeWriter:
             out["_facts"] = {}
             for name, value in parsed.facts_hi.model_dump().items():
                 source = getattr(facts, name)
-                if value and value.strip() and source and _same_digits(source, value):
+                if (value and value.strip() and source and _same_digits(source, value)
+                        and strip_citations(value, parties) == value.strip()):
                     out["_facts"][name] = value.strip()
         return out

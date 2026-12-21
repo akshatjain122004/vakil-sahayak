@@ -1,5 +1,5 @@
 import json
-from datetime import date
+from datetime import date, timedelta
 
 import pytest
 from sqlmodel import select
@@ -122,3 +122,29 @@ def test_old_hindi_cache_without_localized_facts_is_rewritten_once(session, adv)
     draft_text(session, d, "hi", w)
     draft_text(session, d, "hi", w)
     assert w.calls == [("s138_notice", "hi"), ("s138_notice", "hi")]
+
+
+# --- transit days come from settings, not a hard-coded 7 ---
+
+def _confirmed_s138(session, adv):
+    d = create_draft(session, adv, doc_type="s138_notice", language="hi", transcript="t",
+                     case_id=None, extractor=FakeExtractor(), today=TODAY)
+    confirm_draft(session, adv, d, _form(), FakeWriter(), TODAY)
+    return d
+
+
+def _due(tl, key):
+    return next(i.due for i in tl.items if i.key == key)
+
+
+def test_timeline_uses_given_transit_days(session, adv):
+    d = _confirmed_s138(session, adv)
+    week, fortnight = draft_timeline(d, TODAY, transit_days=7), draft_timeline(d, TODAY, transit_days=14)
+    assert _due(fortnight, "delivery") - _due(week, "delivery") == timedelta(days=7)
+
+
+def test_timeline_default_reads_assumed_transit_days_setting(session, adv, settings, monkeypatch):
+    d = _confirmed_s138(session, adv)
+    monkeypatch.setattr("app.services.drafts.get_settings",
+                        lambda: settings.model_copy(update={"assumed_transit_days": 10}))
+    assert _due(draft_timeline(d, TODAY), "delivery") == _due(draft_timeline(d, TODAY, transit_days=10), "delivery")
