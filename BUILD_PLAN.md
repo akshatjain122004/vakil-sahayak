@@ -41,7 +41,7 @@ This file tracks status. **Update it at the end of every task** (see "How to upd
 | 10 | Section finder web | 25–26 | ✅ Complete |
 | 11 | v2.0 review & release | — | ✅ 2026-12-21 |
 
-**Next task:** none planned for v2.0. Still open from v1.0: record the demo video. New work goes on a feature branch off `main`.
+**Next task:** merge `fix/v1-minors` (4 v1 fixes, 2026-12-21) into `main` once the owner says so. Still open from v1.0: record the demo video.
 **Test suite:** 437 passing (`uv run pytest -q`), after four v1 minors were fixed on `fix/v1-minors` (2026-12-21).
 **Live:** https://vakil-sahayak.onrender.com (`/healthz` → `{"ok":true}`, checked 2026-12-21 after the v2.0 deploy).
 
