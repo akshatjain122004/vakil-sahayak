@@ -41,7 +41,7 @@ This file tracks status. **Update it at the end of every task** (see "How to upd
 | 10 | Section finder web | 25–26 | ✅ Complete |
 | 11 | v2.0 review & release | — | ✅ 2026-12-21 |
 
-**Next task:** merge `fix/v1-minors` (4 v1 fixes, 2026-12-21) into `main` once the owner says so. Still open from v1.0: record the demo video.
+**Next task:** none planned. Still open from v1.0: record the demo video. Remaining minors are under "Deferred minors"; new work goes on a feature branch off `main`.
 **Test suite:** 437 passing (`uv run pytest -q`), after four v1 minors were fixed on `fix/v1-minors` (2026-12-21).
 **Live:** https://vakil-sahayak.onrender.com (`/healthz` → `{"ok":true}`, checked 2026-12-21 after the v2.0 deploy).
 
@@ -363,6 +363,7 @@ Each entry: what was decided, why, and the cost if wrong.
 | v1 fix | Transcript (`POST /drafts`) and every confirm field are capped at 5,000 characters (`MAX_TEXT`); longer → 422 with a message, nothing charged | Bounds the tokens one quota unit buys (was up to 1 MB) | Very long dictations must be shortened |
 | v1 fix | IPC→BNS `normalize` also reads Devanagari digits (४२०), "आईपीसी", "की", a bare "s"/"s." and the letters ए/बी (498-ए, 120-बी) | Phase 7 deferred minor | None |
 | v1 fix | `normalize_in_phone` accepts the 0091 prefix and a trunk 0 after +91 ("+91 098290 12345") | The client form accepted them but WhatsApp links silently fell back to the contact picker | None |
+| v1 fix | Merged `fix/v1-minors` into `main` on the owner's go-ahead (merge 565bd1e, 437 green on main), Render deployed 2026-12-21. Live check (no paid calls): `/healthz` ok; `/bns` answers BNS 318(4) for "धारा ४२०" and "420 आईपीसी"; `case_id=²` → 422 (empty facts), not a 500; a 5,001-char transcript → 422 "shorten the text to 5,000" | Release check | The phone fix is checked by tests only (no live client with a phone number) |
 | 22 | Cache file is rewritten after each paid call, and cached cases are still scored after the cap is hit | A crash or the cap never throws away an answer already paid for | None |
 
 ## Deferred minors
