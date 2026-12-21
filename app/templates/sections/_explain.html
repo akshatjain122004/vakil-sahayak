@@ -1,5 +1,6 @@
 {% if error %}
 <p class="alert" role="alert">{{ t(error[0], error[1]) }}</p>
+{% if q and ref %}{% with retry=True %}{% include "sections/_explain_form.html" %}{% endwith %}{% endif %}
 {% elif explanation %}
 <div class="fit">
   <p class="fit-summary">{{ explanation.summary }}</p>

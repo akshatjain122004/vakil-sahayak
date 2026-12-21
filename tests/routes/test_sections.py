@@ -232,3 +232,81 @@ def test_overlapping_explains_keep_both(client, session, engine, fakes):
     client.post(f"/sections/{qid}/explain", data={"ref": "BNS 318(4)"}, headers={"HX-Request": "true"})
     session.expire_all()
     assert set(json.loads(session.get(FinderQuery, qid).explanations_json)) == {"BNS 318(4)", "BNS 316(2)"}
+
+
+# --- v2.1 polish: refunds, retry, hint, sub-section fallback, double submit ---
+
+def test_llm_down_on_find_refunds_quota(client, session, fakes):
+    fakes["shortlister"].error = LLMUnavailable("x")
+    client.post("/sections", data={"transcript": STORY})
+    assert _llm_count(session) == 0
+
+
+def test_explain_llm_down_refunds_quota(client, session, fakes):
+    qid = _find(client)
+    before = _llm_count(session)
+    fakes["explainer"].error = LLMUnavailable("down")
+    client.post(f"/sections/{qid}/explain", data={"ref": "BNS 318(4)"}, headers={"HX-Request": "true"})
+    assert _llm_count(session) == before
+
+
+def test_explain_error_partial_has_retry_button(client, fakes):
+    qid = _find(client)
+    fakes["explainer"].error = LLMUnavailable("down")
+    r = client.post(f"/sections/{qid}/explain", data={"ref": "BNS 316(2)"}, headers={"HX-Request": "true"})
+    assert "unavailable" in r.text
+    assert f'hx-post="/sections/{qid}/explain"' in r.text and 'value="BNS 316(2)"' in r.text
+    assert 'hx-target="#fit-1-body"' in r.text and "Try again" in r.text
+
+
+def test_finder_errors_do_not_show_the_recording_hint(client, fakes):
+    fakes["shortlister"].error = LLMUnavailable("x")
+    for data in ({"transcript": STORY}, {"transcript": ""}):
+        r = client.post("/sections", data=data)
+        assert r.status_code in (422, 503) and "Record again" not in r.text
+
+
+def test_recorder_error_keeps_the_recording_hint(client, fakes, settings):
+    """The finder's mic posts to /drafts/transcribe; a failed recording should still suggest recording again."""
+    settings.ws_daily_stt = 0
+    r = client.post("/drafts/transcribe", files={"audio": ("a.webm", b"x", "audio/webm")}, data={"typed": ""})
+    assert LIMIT_MESSAGE[0] in r.text and "Record again" in r.text
+
+
+def test_explain_while_same_ref_in_flight_charges_once(client, session, fakes):
+    """A no-JS double click: the second POST arrives while the first call is still running."""
+    qid = _find(client)
+    real = fakes["explainer"]
+    seen = {}
+
+    class Slow:
+        calls = []
+
+        def explain(self, story, ref, lang):
+            self.calls.append(ref)
+            if len(self.calls) == 1:   # the second click lands now
+                seen["second"] = client.post(f"/sections/{qid}/explain", data={"ref": ref}, follow_redirects=False)
+            return real.explanation
+
+    slow = Slow()
+    client.app.dependency_overrides[get_explainer] = lambda: slow
+    before = _llm_count(session)
+    first = client.post(f"/sections/{qid}/explain", data={"ref": "BNS 318(4)"}, follow_redirects=False)
+    assert first.status_code == 303
+    assert slow.calls == ["BNS 318(4)"] and _llm_count(session) == before + 1
+    assert seen["second"].status_code == 200 and "being prepared" in seen["second"].text
+    session.expire_all()
+    assert set(json.loads(session.get(FinderQuery, qid).explanations_json)) == {"BNS 318(4)"}
+
+
+def test_stale_in_flight_marker_does_not_block(client, session, fakes):
+    """A claim left by a crashed request expires, so the row can still be explained."""
+    qid = _find(client)
+    q = session.get(FinderQuery, qid)
+    q.explanations_json = json.dumps({"_pending": {"BNS 318(4)": "2000-01-01T00:00:00+00:00"}})
+    session.add(q)
+    session.commit()
+    r = client.post(f"/sections/{qid}/explain", data={"ref": "BNS 318(4)"}, follow_redirects=False)
+    assert r.status_code == 303 and fakes["explainer"].calls == [(STORY, "BNS 318(4)", "en")]
+    session.expire_all()
+    assert set(json.loads(session.get(FinderQuery, qid).explanations_json)) == {"BNS 318(4)"}

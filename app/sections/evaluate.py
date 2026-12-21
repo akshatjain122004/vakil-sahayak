@@ -1,7 +1,7 @@
 """Score the section finder's shortlist step against evals/section_finder/cases.jsonl.
 
 Matching is at section level (BNS 318(4) matches an expected BNS 318(2)); an exact sub-section match is a secondary
-figure. Every answer is cached by hash(model | prompt version | story), so re-scoring an unchanged prompt is free, and
+figure. Every answer is cached by hash(model | prompt version | corpus index | story), so re-scoring an unchanged prompt is free, and
 the run stops before an uncached call once the money actually spent reaches max_usd.
 """
 import hashlib
@@ -9,7 +9,7 @@ import json
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from app.sections.corpus import section_key
+from app.sections.corpus import index_text, section_key
 
 TOP_K = 5
 EVAL_FILE = Path(__file__).resolve().parent.parent / "data" / "finder_eval.json"
@@ -51,7 +51,8 @@ def score_case(case: dict, refs: list[str], no_match: bool) -> dict:
 
 
 def _key(model: str, prompt_version: str, story: str) -> str:
-    return hashlib.sha256(f"{model}|{prompt_version}|{story}".encode("utf-8")).hexdigest()
+    corpus = hashlib.sha256(index_text().encode("utf-8")).hexdigest()[:16]   # a rebuilt sections.json misses
+    return hashlib.sha256(f"{model}|{prompt_version}|{corpus}|{story}".encode("utf-8")).hexdigest()
 
 
 def _ratio(num: float, den: float) -> float:

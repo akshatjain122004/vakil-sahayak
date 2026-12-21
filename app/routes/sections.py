@@ -4,17 +4,18 @@ Every answer is stored in FinderQuery, so reloading or a second "Explain fit" cl
 the query's own shortlist can be explained. The story is never logged.
 """
 import json
-from datetime import date
+from datetime import date, datetime, timedelta
 
 from fastapi import APIRouter, Depends, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
-from sqlmodel import Session
+from sqlmodel import Session, update
 
+from app import clock
 from app.config import Settings, get_settings
 from app.db import get_session
 from app.deps import get_explainer, get_shortlister, get_today
 from app.drafting.llm import LLMUnavailable
-from app.limits import LIMIT_MESSAGE, QuotaExceeded, consume_quota
+from app.limits import LIMIT_MESSAGE, QuotaExceeded, consume_quota, refund_quota
 from app.models import Advocate, FinderQuery
 from app.routes.drafts import LLM_DOWN
 from app.sections import corpus
@@ -27,6 +28,10 @@ router = APIRouter(prefix="/sections")
 MAX_STORY = 4000
 EMPTY = ("Please describe the problem first.", "कृपया पहले समस्या लिखें या बोलें।")
 TOO_LONG = ("Please shorten the description to 4,000 characters.", "कृपया विवरण 4,000 अक्षरों तक छोटा करें।")
+IN_PROGRESS = ("This explanation is being prepared. Reload the page in a moment.",
+               "यह व्याख्या तैयार हो रही है। थोड़ी देर में पेज फिर से खोलें।")
+PENDING = "_pending"            # key in explanations_json: {ref: claimed-at ISO time} for calls still running
+CLAIM_TTL = timedelta(minutes=2)  # a claim older than this was left by a crashed request
 
 
 def _query_or_404(session: Session, advocate: Advocate, query_id: int) -> FinderQuery:
@@ -38,7 +43,7 @@ def _query_or_404(session: Session, advocate: Advocate, query_id: int) -> Finder
 
 def _new_page(request, advocate, *, transcript="", error=None, status_code=200):
     return page(request, "sections/new.html", advocate, status_code=status_code, transcript=transcript, error=error,
-                accuracy=load_eval())
+                accuracy=load_eval(), record_hint=False)   # these errors are not about the recording
 
 
 def _rows(q: FinderQuery, result: ShortlistResult) -> list[dict]:
@@ -69,6 +74,7 @@ def find(request: Request, transcript: str = Form(""), advocate: Advocate = Depe
     try:
         result = shortlister.shortlist(story, advocate.language)
     except LLMUnavailable:
+        refund_quota(session, advocate.id, "llm", today)
         return _new_page(request, advocate, transcript=transcript, error=LLM_DOWN, status_code=503)
     q = FinderQuery(advocate_id=advocate.id, language=advocate.language, story=story,
                     shortlist_json=result.to_json())
@@ -96,30 +102,73 @@ def explain(request: Request, query_id: int, ref: str = Form(""), advocate: Advo
         raise HTTPException(404, "Not in this query's suggestions")
     n = refs.index(ref)
     htmx = request.headers.get("HX-Request") == "true"
-    done = json.loads(q.explanations_json)
     error, explanation = None, None
-    if ref in done:
-        explanation = FitExplanation.model_validate_json(done[ref])
+    state = _claim(session, q, ref)
+    if isinstance(state, FitExplanation):
+        explanation = state
+    elif state is None:
+        error = IN_PROGRESS   # the same row's call is still running (e.g. a no-JS double click): never charge twice
     else:
         try:
             consume_quota(session, advocate.id, "llm", today, settings)
-            explanation = explainer.explain(q.story, ref, q.language)
+            try:
+                explanation = explainer.explain(q.story, ref, q.language)
+            except LLMUnavailable:
+                refund_quota(session, advocate.id, "llm", today)
+                raise
         except QuotaExceeded:
             error = LIMIT_MESSAGE
         except LLMUnavailable:
             error = LLM_DOWN
-        if explanation is not None:
-            # Re-read first: another row may have been explained while this call ran (lost-update guard).
-            session.refresh(q)
-            done = json.loads(q.explanations_json)
-            done[ref] = explanation.model_dump_json()
-            q.explanations_json = json.dumps(done, ensure_ascii=False)
-            session.add(q)
-            session.commit()
+        _settle(session, q, ref, explanation)
     if htmx:   # always 200: htmx 2 does not swap 4xx/5xx responses, so an error message would never show
-        return page(request, "sections/_explain.html", advocate, explanation=explanation, error=error, n=n)
+        return page(request, "sections/_explain.html", advocate, explanation=explanation, error=error, n=n, q=q,
+                    ref=ref)
     if error is not None:
         result = ShortlistResult.from_json(q.shortlist_json)
-        return page(request, "sections/result.html", advocate, status_code=429 if error is LIMIT_MESSAGE else 503,
+        status = {LIMIT_MESSAGE: 429, LLM_DOWN: 503}.get(error, 200)
+        return page(request, "sections/result.html", advocate, status_code=status,
                     q=q, result=result, rows=_rows(q, result), error=error, accuracy=load_eval())
     return RedirectResponse(f"/sections/{q.id}#fit-{n}", status_code=303)
+
+
+def _swap(session: Session, q: FinderQuery, old: str, new: dict) -> bool:
+    """Write explanations_json only if nobody changed it since we read `old` (compare-and-set, atomic in SQL)."""
+    res = session.exec(update(FinderQuery).where(FinderQuery.id == q.id, FinderQuery.explanations_json == old)
+                       .values(explanations_json=json.dumps(new, ensure_ascii=False)))
+    session.commit()
+    return res.rowcount == 1
+
+
+def _claim(session: Session, q: FinderQuery, ref: str):
+    """The stored explanation if there is one; None if another request is explaining `ref` right now;
+    otherwise mark `ref` as in flight and return True (the caller may now charge and call the LLM)."""
+    while True:
+        session.refresh(q)
+        old = q.explanations_json
+        done = json.loads(old)
+        if ref in done:
+            return FitExplanation.model_validate_json(done[ref])
+        pending = done.get(PENDING, {})
+        if ref in pending and clock.utcnow() - datetime.fromisoformat(pending[ref]) < CLAIM_TTL:
+            return None
+        done[PENDING] = pending | {ref: clock.utcnow().isoformat()}
+        if _swap(session, q, old, done):
+            return True
+
+
+def _settle(session: Session, q: FinderQuery, ref: str, explanation: FitExplanation | None) -> None:
+    """Drop the in-flight mark and store the explanation, merged into whatever other rows stored meanwhile."""
+    while True:
+        session.refresh(q)
+        old = q.explanations_json
+        done = json.loads(old)
+        pending = done.pop(PENDING, {})
+        pending.pop(ref, None)
+        if pending:
+            done[PENDING] = pending
+        if explanation is not None:
+            done[ref] = explanation.model_dump_json()
+        if _swap(session, q, old, done):
+            session.refresh(q)
+            return

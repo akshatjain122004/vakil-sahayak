@@ -60,7 +60,7 @@ app/
   services/    drafts.py hearings.py briefing.py
   sections/    corpus.py finder.py evaluate.py      ← v2.0: bare-act corpus over data/sections.json; refs "BNS 318(4)" / "NI 138"; finder = Shortlister + clean_shortlist, FitExplainer + clean_explanation; evaluate = scoring + cache + cap + load_eval (accuracy line on the pages)
   routes/      pages.py drafts.py cases.py bns.py jobs.py telegram.py sections.py
-  templates/   *.html, drafts/<doc_type>/<lang>.txt.j2, sections/ (new, result, _explain), _recorder.html (shared mic widget)
+  templates/   *.html, drafts/<doc_type>/<lang>.txt.j2, sections/ (new, result, _explain, _explain_form), _recorder.html (shared mic widget)
   data/        court_holidays.json ipc_bns.json sections.json finder_eval.json (measured accuracy, written by eval --record)
 evals/        section_finder/cases.jsonl README.md ← v2.0: 46-case test set from judgments (validated by tests/sections/test_cases_file.py)
 scripts/       poll_telegram.py set_webhook.py build_sections.py eval_section_finder.py
@@ -94,7 +94,11 @@ tests/         mirrors app/
 - **Section finder pages (v2.0):** `GET/POST /sections`, `GET /sections/{id}`, `POST /sections/{id}/explain` (form `ref`). Each query is a `FinderQuery` row (table `finder_queries`; `explanations_json` keyed by canonical ref), deleted with the workspace. Explain only accepts refs in that query's stored shortlist, and a cached explanation is never charged again. Story max 4,000 chars. The rate-limit middleware covers POSTs under `/drafts` and `/sections`.
 - **htmx is self-hosted** (`app/static/htmx.min.js`, 2.0.4); never link unpkg. htmx 2 ignores 4xx/5xx responses, so an htmx partial that carries an error message must return 200.
 - **OpenAI finish-reason errors:** with `max_completion_tokens`, `chat.completions.parse` raises `LengthFinishReasonError` (and `ContentFilterFinishReasonError`), which are `OpenAIError`, not `APIError`. `parse_with_usage` maps them to `LLMUnavailable`; keep that when touching it.
-- **Explain storage:** re-read the `FinderQuery` row after the LLM call before writing `explanations_json`, or two overlapping explains lose one.
+- **Explain storage:** `explanations_json` is only written through `_swap` in `app/routes/sections.py`, a compare-and-set `UPDATE … WHERE explanations_json = <what was read>`, in a loop. `_claim` adds `"_pending": {ref: utc time}` before charging, so a second request for the same ref within 2 min (`CLAIM_TTL`) gets "being prepared" and pays nothing; `_settle` removes the mark and merges the result. Never write the column directly, or overlapping explains lose one or charge twice.
+- **Quota refunds:** `limits.refund_quota(session, advocate_id, kind, today)` gives back a call counted by `consume_quota` whose API call then raised `LLMUnavailable`. Call it on every new paid path's failure branch (finder and v1 drafting do).
+- **Recording hint:** `drafts/_transcript.html` shows "Record again…" on errors unless `record_hint=False` (the finder's own errors pass it).
+- **Eval cache key** = model | `PROMPT_VERSION` | hash of `corpus.index_text()` | story, so a rebuilt `sections.json` re-scores by itself; a prompt change still needs a `PROMPT_VERSION` bump.
+- **Sub-section fallback:** `finder._canon` turns an unknown sub-section of a known section into the section (`BNS 318(9)` → `BNS 318`); `corpus.normalize_ref` itself stays strict.
 - **Token cost:** `app/drafting/llm.py` holds `TokenUsage` (`input` includes `cached`) and the gpt-5.4-mini price constants; `cost_usd()` is the only place prices live.
 - **v2.0 cost discipline (owner's order):** testing must stay under about $1 of API spend. Unit and route tests use fakes. The scoring script caches responses and stops at `--max-usd`. Tune on `--subset 10` and run the full set only at milestones. Use low reasoning effort, and generate explanations only on request.
 

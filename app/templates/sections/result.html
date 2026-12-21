@@ -35,13 +35,7 @@
       {% if row.explanation %}
         {% with explanation=row.explanation, error=None, n=row.n %}{% include "sections/_explain.html" %}{% endwith %}
       {% else %}
-      <form method="post" action="/sections/{{ q.id }}/explain"
-            hx-post="/sections/{{ q.id }}/explain" hx-target="#fit-{{ row.n }}-body" hx-swap="innerHTML"
-            hx-disabled-elt="find button">
-        <input type="hidden" name="ref" value="{{ row.c.ref }}">
-        <button type="submit" class="secondary small">{{ tt("Explain fit", "उपयुक्तता समझाएँ") }}
-          <span class="htmx-indicator">…</span></button>
-      </form>
+      {% with n=row.n, ref=row.c.ref, retry=False %}{% include "sections/_explain_form.html" %}{% endwith %}
       {% endif %}
     </div>
   </li>

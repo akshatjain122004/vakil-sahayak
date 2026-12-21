@@ -39,10 +39,10 @@ This file tracks status. **Update it at the end of every task** (see "How to upd
 | 8 | Corpus & test set | 20–22 | ✅ Complete |
 | 9 | Finder engine | 23–24 | ✅ Complete |
 | 10 | Section finder web | 25–26 | ✅ Complete |
-| 11 | v2.0 review & release | — | 🟡 Review done, fixes in; merge awaits owner |
+| 11 | v2.0 review & release | — | 🟡 Review done, fixes and deferred minors in; merge awaits owner |
 
 **Next task:** Phase 11 release: merge `feat/v2-section-finder` into `main` (owner's go-ahead needed), Render deploys, then live check (`/healthz`, one real `/sections` query). v2.0 runs inline (owner chose "native" execution, 2026-12-19). Still open from v1.0: record the demo video.
-**Test suite:** 404 passing (`uv run pytest -q`), after the Phase 11 review fixes (2026-12-20).
+**Test suite:** 418 passing (`uv run pytest -q`), after the six deferred finder minors were fixed (2026-12-21).
 **Live:** https://vakil-sahayak.onrender.com (`/healthz` → `{"ok":true}`, checked 2026-12-10).
 
 Legend: ✅ complete · 🟡 in progress · ⬜ not started · ⛔ blocked
@@ -350,7 +350,13 @@ Each entry: what was decided, why, and the cost if wrong.
 | 26 | Phone check run on the owner's Android Chrome through a cloudflared quick tunnel to the laptop (scratch SQLite, real API keys), not a Render preview; owner reported everything working. Tunnel and app stopped right after | Owner's choice; the mic needs HTTPS | Not tested on Render itself (same code and Dockerfile as v1); iPhone Safari not tested |
 | P11 | Review fix: `parse_with_usage` also turns `openai.LengthFinishReasonError` / `ContentFilterFinishReasonError` into `LLMUnavailable` | They subclass `OpenAIError`, not `APIError`; hitting the new `max_completion_tokens` caps gave a 500 after the quota was spent | None |
 | P11 | Review fix: explain re-reads the `FinderQuery` row after the LLM call and merges its ref into the fresh `explanations_json` | Explaining two rows at once overwrote the first, so a reload asked (and charged) again | A very small window remains between the re-read and the commit; the cost is one repeat charge |
-| P11 | Deferred minors from the review: (1) no retry button after an htmx explain error (reload works); (2) finder page shows v1's "Record again, or type the facts" hint on errors; (3) an invented sub-section (e.g. `BNS 318(9)`) drops the whole section instead of falling back to `BNS 318`; (4) the eval cache key lacks a hash of the corpus index, so a rebuilt `sections.json` needs a `PROMPT_VERSION` bump; (5) a no-JS double submit can charge twice; (6) a failed LLM call still uses quota (same as v1) | Polish, not correctness or safety | Owner may pick any for v2.1 |
+| P11 | Deferred minors from the review: (1) no retry button after an htmx explain error (reload works); (2) finder page shows v1's "Record again, or type the facts" hint on errors; (3) an invented sub-section (e.g. `BNS 318(9)`) drops the whole section instead of falling back to `BNS 318`; (4) the eval cache key lacks a hash of the corpus index, so a rebuilt `sections.json` needs a `PROMPT_VERSION` bump; (5) a no-JS double submit can charge twice; (6) a failed LLM call still uses quota (same as v1) | Polish, not correctness or safety | All six fixed 2026-12-21 (owner's request), rows below |
+| P11 | Minor 1 fixed: the explain error message (htmx partial) now carries a "Try again" button; the form lives in `sections/_explain_form.html`, shared with the result page | Owner's request | None |
+| P11 | Minor 2 fixed: `drafts/_transcript.html` shows "Record again…" only when `record_hint` is not false; the finder's own errors pass `record_hint=False`. Errors from the mic (`/drafts/transcribe`) still show it | The hint is right for a failed recording, wrong for empty/too long/quota/LLM down | None |
+| P11 | Minor 3 fixed: `finder._canon` falls back from an unknown sub-section of a known section to the section (`BNS 318(9)` → `BNS 318`); an unknown section is still dropped. `corpus.normalize_ref` stays strict | The section is real and the bare text is the corpus's; only the guessed sub-section was wrong | The advocate sees the section without a sub-section |
+| P11 | Minor 4 fixed: the eval cache key includes a hash of `corpus.index_text()` | A rebuilt `sections.json` must not reuse old answers | Every cached answer from before this change misses once: the next full eval run re-pays ≈ $0.06 |
+| P11 | Minor 5 fixed: explain claims the row first with a compare-and-set `UPDATE … WHERE explanations_json = <what was read>` that adds `_pending: {ref: time}`; a second request for the same ref while that claim is under 2 min old gets "being prepared, reload in a moment" and is not charged. The final write is the same compare-and-set loop, which also closes the small lost-update window noted above | No-JS double click charged twice; no schema change (no migrations) | A crashed request blocks that row for up to 2 minutes |
+| P11 | Minor 6 fixed: `limits.refund_quota` gives back the workspace and global count when the paid call then raises `LLMUnavailable`: finder shortlist and explain, v1 fact extraction and narrative | Owner's request; v1 too, since the item said "same as v1" | The Telegram voice path (1 stt + 2 llm) still keeps the quota on failure; STT failures still count (separate v1 minor) |
 | 22 | Cache file is rewritten after each paid call, and cached cases are still scored after the cap is hit | A crash or the cap never throws away an answer already paid for | None |
 
 ## Deferred minors

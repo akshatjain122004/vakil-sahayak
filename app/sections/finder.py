@@ -70,12 +70,16 @@ _NI_ACT = re.compile(r"\bNI\s+Act\b", re.IGNORECASE)
 
 
 def _canon(ref: str) -> str | None:
-    """'Section 318(4) BNS' / 'NI Act 138' / 'bns 318 (4)' → canonical ref the corpus knows, else None."""
+    """'Section 318(4) BNS' / 'NI Act 138' / 'bns 318 (4)' → canonical ref the corpus knows, else None.
+    An unknown sub-section of a known section falls back to the section ('BNS 318(9)' → 'BNS 318')."""
     s = _NI_ACT.sub("NI", _SECTION_WORD.sub("", ref or "")).strip()
     m = _ACT_LAST.match(s)
     if m:
         s = f"{m.group(2)} {m.group(1)}"
-    return corpus.normalize_ref(s)
+    canon = corpus.normalize_ref(s)
+    if canon is None and "(" in s:   # a made-up sub-section ("BNS 318(9)"): keep the real section, drop the guess
+        canon = corpus.normalize_ref(s.split("(", 1)[0])
+    return canon
 
 
 def clean_shortlist(raw: RawShortlist) -> ShortlistResult:

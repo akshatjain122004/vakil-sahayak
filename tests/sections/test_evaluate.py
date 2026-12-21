@@ -117,3 +117,13 @@ def test_load_eval_reads_file_or_none(tmp_path, monkeypatch):
     (tmp_path / "e.json").write_text('{"cases": 46, "main_hit": 0.861}')
     monkeypatch.setattr(ev, "EVAL_FILE", tmp_path / "e.json")
     assert ev.load_eval()["cases"] == 46
+
+
+def test_corpus_index_change_misses_cache(tmp_path, monkeypatch):
+    """A rebuilt sections.json changes the prompt's index, so old answers must not be reused."""
+    import app.sections.evaluate as ev
+    fake = ToyShortlister(TOY_ANSWERS)
+    _run(tmp_path, fake=fake)
+    monkeypatch.setattr(ev, "index_text", lambda: "BNS 1 — Changed heading")
+    _run(tmp_path, fake=fake)
+    assert fake.calls == 6

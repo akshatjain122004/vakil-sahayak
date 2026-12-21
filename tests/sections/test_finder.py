@@ -127,3 +127,14 @@ def test_fake_shortlister():
     assert fake.shortlist("s", "en") is canned and fake.calls == [("s", "en")]
     with pytest.raises(LLMUnavailable):
         FakeShortlister(error=LLMUnavailable("down")).shortlist("s", "en")
+
+
+def test_invented_subsection_falls_back_to_section():
+    """BNS 318 has sub-sections (1)–(4): a made-up (9) keeps the section, not the guess."""
+    r = clean_shortlist(raw(("BNS 318(9)", "took money on a false promise"), ("Section 316 (77) BNS", "kept it")))
+    assert [c.ref for c in r.candidates] == ["BNS 318", "BNS 316"] and r.dropped == 0
+
+
+def test_invented_subsection_of_unknown_section_still_dropped():
+    r = clean_shortlist(raw(("BNS 999(1)", "x"), ("BNS 318(4)", "y")))
+    assert [c.ref for c in r.candidates] == ["BNS 318(4)"] and r.dropped == 1
