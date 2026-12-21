@@ -2,15 +2,15 @@
 
 Hindi-first, voice-first AI assistant for district-court advocates in India. An advocate dictates facts in Hinglish and gets a reviewed legal draft (.docx) with statutory deadlines. The app also tracks (mock) cases, sends a 7 am briefing and client next-date updates over Telegram and WhatsApp links, and maps IPC sections to BNS. This is a portfolio project, deployed publicly on free tiers.
 
-**Versions:** **v1.0** (the MVP above) is released on `main` (2026-12-19). **v2.0, the Section finder**, is in progress on `feat/v2-section-finder`: the advocate describes a client's problem and gets up to 5 suggested BNS / NI Act 138 sections, each with exact bare-act text and an on-demand "explain fit" (ingredients met or unclear, questions to ask the client). No vector database: the whole BNS heading index goes into one cached prompt.
+**Versions:** **v1.0** (the MVP above) is released on `main` (2026-12-19). **v2.0, the Section finder**, is released on `main` (2026-12-21): the advocate describes a client's problem and gets up to 5 suggested BNS / NI Act 138 sections, each with exact bare-act text and an on-demand "explain fit" (ingredients met or unclear, questions to ask the client). No vector database: the whole BNS heading index goes into one cached prompt.
 
 ## Start of every session
 
 1. Read **`BUILD_PLAN.md`**. It has phases, task status, "Next task", completion requirements and the decision log.
 2. For the task you're on, read its section in the **detailed plan**, which has exact interfaces, test cases and commands. The **spec** is the authority when the two disagree.
-   - v2.0 (current): spec `docs/superpowers/specs/2026-12-19-section-finder-design.md`, plan `docs/superpowers/plans/2026-12-19-section-finder.md` (spec approved 2026-12-19).
+   - v2.0 (released): spec `docs/superpowers/specs/2026-12-19-section-finder-design.md`, plan `docs/superpowers/plans/2026-12-19-section-finder.md` (spec approved 2026-12-19).
    - v1.0 (released): spec `docs/superpowers/specs/2026-12-09-advocate-assistant-design.md`, plan `docs/superpowers/plans/2026-12-09-vakil-sahayak.md`. Still governs whatever v2.0 doesn't change.
-3. `main` is the released, deployed branch (Render auto-deploys it). v2.0 work is on `feat/v2-section-finder`. Do new work on a feature branch and merge into `main` only with the owner's go-ahead. Run `git log --oneline | head` to see where things stand.
+3. `main` is the released, deployed branch (Render auto-deploys it). v2.0 was merged from `feat/v2-section-finder`. Do new work on a feature branch and merge into `main` only with the owner's go-ahead. Run `git log --oneline | head` to see where things stand.
 
 ## End of every task (required)
 

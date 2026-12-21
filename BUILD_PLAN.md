@@ -8,7 +8,7 @@ Deployed free on Render + Neon + cron-job.org.
 | Version | Scope | Phases | Branch | Status |
 |---|---|---|---|---|
 | **1.0** | MVP: voice → draft, deadlines, cases, briefing, Telegram, IPC → BNS | 1–7 | merged into `main` | ✅ Released 2026-12-19 (demo video pending) |
-| **2.0** | Section finder: describe a problem → suggested BNS / NI Act 138 sections with bare text and "explain fit" | 8–11 | `feat/v2-section-finder` | 🟡 Spec approved, plan written (2026-12-19) |
+| **2.0** | Section finder: describe a problem → suggested BNS / NI Act 138 sections with bare text and "explain fit" | 8–11 | merged into `main` | ✅ Released 2026-12-21 |
 
 **v1.0 documents**
 - Design spec: `docs/superpowers/specs/2026-12-09-advocate-assistant-design.md`
@@ -39,11 +39,11 @@ This file tracks status. **Update it at the end of every task** (see "How to upd
 | 8 | Corpus & test set | 20–22 | ✅ Complete |
 | 9 | Finder engine | 23–24 | ✅ Complete |
 | 10 | Section finder web | 25–26 | ✅ Complete |
-| 11 | v2.0 review & release | — | 🟡 Review done, fixes and deferred minors in; merge awaits owner |
+| 11 | v2.0 review & release | — | ✅ 2026-12-21 |
 
-**Next task:** Phase 11 release: merge `feat/v2-section-finder` into `main` (owner's go-ahead needed), Render deploys, then live check (`/healthz`, one real `/sections` query). v2.0 runs inline (owner chose "native" execution, 2026-12-19). Still open from v1.0: record the demo video.
+**Next task:** none planned for v2.0. Still open from v1.0: record the demo video. New work goes on a feature branch off `main`.
 **Test suite:** 418 passing (`uv run pytest -q`), after the six deferred finder minors were fixed (2026-12-21).
-**Live:** https://vakil-sahayak.onrender.com (`/healthz` → `{"ok":true}`, checked 2026-12-10).
+**Live:** https://vakil-sahayak.onrender.com (`/healthz` → `{"ok":true}`, checked 2026-12-21 after the v2.0 deploy).
 
 Legend: ✅ complete · 🟡 in progress · ⬜ not started · ⛔ blocked
 
@@ -358,6 +358,7 @@ Each entry: what was decided, why, and the cost if wrong.
 | P11 | Minor 5 fixed: explain claims the row first with a compare-and-set `UPDATE … WHERE explanations_json = <what was read>` that adds `_pending: {ref: time}`; a second request for the same ref while that claim is under 2 min old gets "being prepared, reload in a moment" and is not charged. The final write is the same compare-and-set loop, which also closes the small lost-update window noted above | No-JS double click charged twice; no schema change (no migrations) | A crashed request blocks that row for up to 2 minutes |
 | P11 | Minor 6 fixed: `limits.refund_quota` gives back the workspace and global count when the paid call then raises `LLMUnavailable`: finder shortlist and explain, v1 fact extraction and narrative | Owner's request; v1 too, since the item said "same as v1" | The Telegram voice path (1 stt + 2 llm) still keeps the quota on failure; STT failures still count (separate v1 minor) |
 | P11 | Owner tested the six fixes on the local dev server (SQLite, real API keys), 2026-12-21: everything works | Manual check before merge | The AI-failure paths (retry button, refund) are covered by tests; they need a broken key to see by hand |
+| P11 | Released 2026-12-21 on the owner's go-ahead: `feat/v2-section-finder` merged into `main` (merge 6619a3a, suite 418 green on main), Render deployed. Live check: `/healthz` ok; `/sections` serves the form, self-hosted htmx and the 46-case / 86% line; one real query (railway-job story) → BNS 318 with the verify label; an empty story → 422 without the recording hint. No new env vars; `finder_queries` created by `create_all` on Neon | Phase 11 exit | The live check left one demo workspace on production; the 7-day cleanup removes it |
 | 22 | Cache file is rewritten after each paid call, and cached cases are still scored after the cap is hit | A crash or the cap never throws away an answer already paid for | None |
 
 ## Deferred minors
