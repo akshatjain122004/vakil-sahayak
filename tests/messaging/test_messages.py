@@ -8,12 +8,14 @@ from app.models import Case, Deadline
 TODAY = date(2026, 12, 9)
 
 
-@pytest.mark.parametrize("raw", ["+91 98290 12345", "09829012345", "9829012345", "919829012345", "+91-98290-12345"])
+@pytest.mark.parametrize("raw", ["+91 98290 12345", "09829012345", "9829012345", "919829012345", "+91-98290-12345",
+                                 "0091 98290 12345", "+91 098290 12345", "0091-098290-12345"])
 def test_normalize_in_phone_valid(raw):
     assert normalize_in_phone(raw) == "919829012345"
 
 
-@pytest.mark.parametrize("raw", ["12345", None, "", "5829012345", "19829012345", "9198290123456", "abc"])
+@pytest.mark.parametrize("raw", ["12345", None, "", "5829012345", "19829012345", "9198290123456", "abc",
+                                 "0092 98290 12345", "910 5829012345"])
 def test_normalize_in_phone_invalid(raw):
     assert normalize_in_phone(raw) is None
 

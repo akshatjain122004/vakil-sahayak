@@ -20,6 +20,10 @@ DEADLINE_WINDOW_DAYS = 7
 def normalize_in_phone(raw: str | None) -> str | None:
     """Indian mobile number → 91XXXXXXXXXX (wa.me form), or None if it isn't one."""
     digits = re.sub(r"\D", "", raw or "")
+    if digits.startswith("0091"):        # international prefix: 0091 98290 12345
+        digits = digits[2:]
+    if len(digits) == 13 and digits.startswith("910"):   # +91 098290 12345: trunk 0 kept after the code
+        digits = "91" + digits[3:]
     if len(digits) == 11 and digits.startswith("0"):
         digits = digits[1:]
     if len(digits) == 10 and digits[0] in "6789":

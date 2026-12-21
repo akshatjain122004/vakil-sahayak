@@ -15,6 +15,8 @@ REQUIRED = ["34", "120B", "302", "304", "304B", "307", "323", "324", "325", "326
     ("IPC 498-A", "85"), ("498a", "85"), ("धारा 420", "318(4)"), ("Section 120-B", "61(2)"),
     ("sec. 304B", "80"), ("u/s 34", "3(5)"), ("  ipc  506 ", "351(2)/(3)"),
     ("IPC 170", "204"),   # added for the section finder test set (Task 21), CAPT table p.22
+    ("420 आईपीसी", "318(4)"), ("धारा ४२०", "318(4)"), ("s. 420", "318(4)"), ("S 302", "103(1)"),
+    ("आईपीसी की धारा ४९८-ए", "85"), ("४९८A", "85"),
 ])
 def test_lookup(query, bns):
     assert lookup_ipc(query).bns == bns
@@ -51,3 +53,7 @@ def test_page_shows_result_source_and_not_in_table(client):
     assert "Source: official correspondence table — verify before relying" in html
     assert "not in table" in client.get("/bns", params={"q": "9999"}).text
     assert client.get("/bns").status_code == 200
+
+
+def test_s_alone_is_not_a_section():
+    assert lookup_ipc("s") is None and lookup_ipc("s.") is None

@@ -41,8 +41,8 @@ This file tracks status. **Update it at the end of every task** (see "How to upd
 | 10 | Section finder web | 25–26 | ✅ Complete |
 | 11 | v2.0 review & release | — | ✅ 2026-12-21 |
 
-**Next task:** none planned for v2.0. Still open from v1.0: record the demo video. New work goes on a feature branch off `main`.
-**Test suite:** 418 passing (`uv run pytest -q`), after the six deferred finder minors were fixed (2026-12-21).
+**Next task:** merge `fix/v1-minors` (4 v1 fixes, 2026-12-21) into `main` once the owner says so. Still open from v1.0: record the demo video.
+**Test suite:** 437 passing (`uv run pytest -q`), after four v1 minors were fixed on `fix/v1-minors` (2026-12-21).
 **Live:** https://vakil-sahayak.onrender.com (`/healthz` → `{"ok":true}`, checked 2026-12-21 after the v2.0 deploy).
 
 Legend: ✅ complete · 🟡 in progress · ⬜ not started · ⛔ blocked
@@ -359,21 +359,25 @@ Each entry: what was decided, why, and the cost if wrong.
 | P11 | Minor 6 fixed: `limits.refund_quota` gives back the workspace and global count when the paid call then raises `LLMUnavailable`: finder shortlist and explain, v1 fact extraction and narrative | Owner's request; v1 too, since the item said "same as v1" | The Telegram voice path (1 stt + 2 llm) still keeps the quota on failure; STT failures still count (separate v1 minor) |
 | P11 | Owner tested the six fixes on the local dev server (SQLite, real API keys), 2026-12-21: everything works | Manual check before merge | The AI-failure paths (retry button, refund) are covered by tests; they need a broken key to see by hand |
 | P11 | Released 2026-12-21 on the owner's go-ahead: `feat/v2-section-finder` merged into `main` (merge 6619a3a, suite 418 green on main), Render deployed. Live check: `/healthz` ok; `/sections` serves the form, self-hosted htmx and the 46-case / 86% line; one real query (railway-job story) → BNS 318 with the verify label; an empty story → 422 without the recording hint. No new env vars; `finder_queries` created by `create_all` on Neon | Phase 11 exit | The live check left one demo workspace on production; the 7-day cleanup removes it |
+| v1 fix | `POST /drafts` takes `case_id` only if it is 1–9 ASCII digits (`re.fullmatch`); anything else is treated as no case, not a 500 | Phase 7 deferred minor; owner's request 2026-12-21 | A mistyped case id silently makes a draft without a case |
+| v1 fix | Transcript (`POST /drafts`) and every confirm field are capped at 5,000 characters (`MAX_TEXT`); longer → 422 with a message, nothing charged | Bounds the tokens one quota unit buys (was up to 1 MB) | Very long dictations must be shortened |
+| v1 fix | IPC→BNS `normalize` also reads Devanagari digits (४२०), "आईपीसी", "की", a bare "s"/"s." and the letters ए/बी (498-ए, 120-बी) | Phase 7 deferred minor | None |
+| v1 fix | `normalize_in_phone` accepts the 0091 prefix and a trunk 0 after +91 ("+91 098290 12345") | The client form accepted them but WhatsApp links silently fell back to the contact picker | None |
 | 22 | Cache file is rewritten after each paid call, and cached cases are still scored after the cap is hit | A crash or the cap never throws away an answer already paid for | None |
 
 ## Deferred minors
 
 - Task 9: `draft_timeline` uses the default 7 transit days, not `settings.assumed_transit_days`.
 - Phase 7 review (2026-12-10), minors not fixed before merge:
-  - `case_id` on `POST /drafts`: `"²".isdigit()` is true, so `int()` gives a 500; very large ids overflow Postgres `integer`. Use `re.fullmatch(r"\d{1,9}", …)`.
-  - No length cap on the transcript and the confirm free-text fields (up to 1 MB, about 250k tokens per quota unit). Cap at about 5,000 characters.
+  - ~~`case_id` on `POST /drafts`: `"²".isdigit()` is true, so `int()` gives a 500; very large ids overflow Postgres `integer`.~~ Fixed 2026-12-21.
+  - ~~No length cap on the transcript and the confirm free-text fields.~~ Fixed 2026-12-21 (5,000 characters).
   - The 10 MB upload check runs after Starlette has spooled the body; reject on `Content-Length` in middleware.
   - STT quota is charged for clips that turn out too long or undecodable, and for a failed Telegram download.
   - Briefing deadline lines don't name the case or mark "estimated"; the bot timeline omits "estimated" and the holiday `filing_allowed_on` date.
-  - IPC→BNS: "420 आईपीसी", "धारा ४२०" (Devanagari digits) and "s. 420" answer "not in table" for sections that are in it.
-  - `normalize_in_phone` rejects "0091 98290 12345" and "+91 098290 12345", which the client form accepts, so those clients silently get the contact picker.
+  - ~~IPC→BNS: "420 आईपीसी", "धारा ४२०" (Devanagari digits) and "s. 420" answer "not in table".~~ Fixed 2026-12-21.
+  - ~~`normalize_in_phone` rejects "0091 98290 12345" and "+91 098290 12345".~~ Fixed 2026-12-21.
   - `strip_citations` drops any sentence with "X vs Y"; if a slot loses everything it renders empty (a bare "2. " in the s138 notice). The Devanagari `_facts` values don't pass through it.
-  - htmx is loaded from unpkg with no SRI, and no `hx-` attribute is used: remove it or pin it.
+  - ~~htmx is loaded from unpkg with no SRI.~~ Fixed in Task 25 (self-hosted).
   - Two redirect sanitisers (`safe_next` in `pages.py`, `_local_path` in `workspace.py`); merge into one.
   - Bot: `/start` with no payload says "link expired" (should show help); a failed `send_document` is only logged, so the user never hears back.
   - ~~`render.yaml` deploys `branch: feat/mvp`; switch to `main` at merge.~~ Done 2026-12-19.

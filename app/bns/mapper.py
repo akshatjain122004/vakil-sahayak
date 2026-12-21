@@ -6,7 +6,9 @@ from functools import lru_cache
 from pathlib import Path
 
 DATA_FILE = Path(__file__).resolve().parent.parent / "data" / "ipc_bns.json"
-_NOISE = re.compile(r"\b(ipc|i\.p\.c\.?|section|sec\.?|u/s)\b|धारा|[\s\-–.]", re.IGNORECASE)
+_NOISE = re.compile(r"\b(ipc|i\.p\.c\.?|section|sec\.?|u/s|s)\b|आईपीसी|धारा|की|[\s\-–.]", re.IGNORECASE)
+_DEVANAGARI = str.maketrans("०१२३४५६७८९", "0123456789")
+_LETTERS = (("बी", "B"), ("ए", "A"))   # 498-ए, 120-बी
 _SECTION = re.compile(r"^\d{1,3}[A-Z]{0,2}$")
 
 
@@ -21,8 +23,11 @@ class Mapping:
 
 
 def normalize(query: str) -> str:
-    """'IPC 498-A' / '498a' / 'धारा 420' / 'u/s 34' → '498A' / '420' / '34'."""
-    return _NOISE.sub("", query or "").upper()
+    """'IPC 498-A' / '498a' / 'धारा ४२०' / '420 आईपीसी' / 's. 420' / 'u/s 34' → '498A' / '420' / '420' / '34'."""
+    key = _NOISE.sub("", (query or "").translate(_DEVANAGARI))
+    for hi, en in _LETTERS:
+        key = key.replace(hi, en)
+    return key.upper()
 
 
 @lru_cache
