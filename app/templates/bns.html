@@ -1,19 +1,20 @@
 {% extends "base.html" %}
 {% block title %}IPC → BNS{% endblock %}
 {% block content %}
-<a class="link" href="/">← {{ t("Dashboard", "डैशबोर्ड") }}</a>
 <h1>{{ t("IPC → BNS section", "आईपीसी → बीएनएस धारा") }}</h1>
-<form method="get" action="/bns" class="stack">
+<form method="get" action="/bns" class="lookup">
   <label class="label" for="q">{{ t("IPC section", "आईपीसी धारा") }}</label>
-  <input id="q" name="q" value="{{ q }}" placeholder="420, 498-A, धारा 379" inputmode="text" autofocus>
-  <button type="submit" class="primary">{{ t("Find BNS section", "बीएनएस धारा खोजें") }}</button>
+  <div class="lookup-row">
+    <input id="q" name="q" value="{{ q }}" placeholder="420, 498-A, धारा 379" inputmode="text" enterkeyhint="search" autocomplete="off" autofocus>
+    <button type="submit" class="primary">{{ t("Find BNS section", "बीएनएस धारा खोजें") }}</button>
+  </div>
 </form>
 
 {% if q %}
   {% if result %}
-  <section class="card result">
-    <p class="map"><span>IPC {{ result.ipc }}</span> → <strong>BNS {{ result.bns }}</strong></p>
-    <p><strong>{{ result.bns_title }}</strong></p>
+  <section class="map-result" role="status">
+    <p class="map"><span>IPC {{ result.ipc }}</span> <i aria-hidden="true">→</i> <strong>BNS {{ result.bns }}</strong></p>
+    <p class="map-title">{{ result.bns_title }}</p>
     <p class="meta">{{ t(result.change_en, result.change_hi) }}</p>
   </section>
   {% else %}

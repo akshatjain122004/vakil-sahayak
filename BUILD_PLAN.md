@@ -41,8 +41,8 @@ This file tracks status. **Update it at the end of every task** (see "How to upd
 | 10 | Section finder web | 25–26 | ✅ Complete |
 | 11 | v2.0 review & release | — | ✅ 2026-12-21 |
 
-**Next task:** merge `fix/remaining-minors` (the last deferred minors, 2026-12-21) into `main` once the owner says so. Still open from v1.0: record the demo video.
-**Test suite:** 472 passing (`uv run pytest -q`), after the remaining deferred minors were fixed on `fix/remaining-minors` (2026-12-21).
+**Next task:** the owner reviews the redesign on `design/change` (branched from `fix/remaining-minors`, so it contains that branch); merge both into `main` only on the owner's word. Before that: merge `fix/remaining-minors` (the last deferred minors, 2026-12-21) into `main` once the owner says so. Still open from v1.0: record the demo video.
+**Test suite:** 494 passing (`uv run pytest -q`) on `design/change` (2026-12-27); 472 on `fix/remaining-minors`.
 **Live:** https://vakil-sahayak.onrender.com (`/healthz` → `{"ok":true}`, checked 2026-12-21 after the v2.0 deploy).
 
 Legend: ✅ complete · 🟡 in progress · ⬜ not started · ⛔ blocked
@@ -373,6 +373,9 @@ Each entry: what was decided, why, and the cost if wrong.
 | v1 fix | Bot `/start` without a payload answers HELP; a failed `send_document` replies with a 24-hour link to the draft | Phase 7 deferred minor | None |
 | v1 fix | Sign-in links are `/w/<code>` from `login_link`: the workspace id signed and dated, 24 hours; `/w/<master token>` now 404s; uvicorn access logs show `/w/…` | Master token reached access logs | Old `/w/<token>` links already sent in Telegram chats stop working (the bot sends a fresh one next time) |
 | 22 | Cache file is rewritten after each paid call, and cached cases are still scored after the cap is hit | A crash or the cap never throws away an answer already paid for | None |
+| Redesign (owner request, 2026-12-27, `design/change`) | New look for every page: red tape and Devanagari name kept, 14-day court diary on the home page, full-width layouts, colours per kind of case, self-hosted fonts, top navigation | Owner asked for a restyle; the old pages were one 560 px column on every screen | Revert the branch; routes, forms and stored data are unchanged |
+| Redesign | "Separate frontend port" is a small local server (`scripts/dev_frontend.py`) in front of the backend, not a separate browser app | Pages are server-rendered (no SPA, see Architecture); a rewrite was not asked for | A real split would need a JSON API and a new client |
+| Redesign | Two old faults fixed on the way: the deadline date on the home page fell apart, and an empty draft showed its error twice | Found while restyling | None |
 
 ## Deferred minors
 

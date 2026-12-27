@@ -289,3 +289,8 @@ def test_confirm_field_over_5000_chars_rejected_without_charge(client, session, 
     r = client.post(f"/drafts/{draft_id}/confirm", data=_form(drawer_address="x" * 5001))
     assert r.status_code == 422 and "5,000" in r.text
     assert fakes["writer"].calls == [] and _llm_used(session) == before
+
+
+def test_empty_draft_shows_its_error_once(client, fakes):
+    r = client.post("/drafts", data={"doc_type": "s138_notice", "language": "hi", "transcript": "", "case_id": ""})
+    assert r.status_code == 422 and r.text.count("Please record or type the facts first.") == 1

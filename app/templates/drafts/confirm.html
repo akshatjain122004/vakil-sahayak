@@ -8,31 +8,34 @@
 <p class="alert" role="alert">{{ t("Please fix the fields marked in red.", "लाल रंग से चिह्नित जानकारी ठीक करें।") }}</p>
 {% endif %}
 
-<form method="post" action="/drafts/{{ draft.id }}/confirm" class="stack">
+<form method="post" action="/drafts/{{ draft.id }}/confirm" class="confirm">
+  <div class="fields">
   {% for r in rows %}
-  <div class="field{% if r.issues %} missing{% endif %}">
-    <label for="f-{{ r.name }}">{{ r.hi }} <span class="gloss">{{ r.en }}</span>{% if r.required %} <span class="req">*</span>{% endif %}</label>
+  <div class="field{% if r.issues %} missing{% endif %}"{% if r.kind == "long" %} data-long{% endif %}>
+    <label for="f-{{ r.name }}">{{ r.hi }}{% if r.required %} <span class="req" title="required">*</span>{% endif %} <span class="gloss">{{ r.en }}</span></label>
+    {% set aria %}{% if r.issues %} aria-invalid="true" aria-describedby="e-{{ r.name }}"{% endif %}{% endset %}
     {% if r.kind == "date" %}
-    <input type="date" id="f-{{ r.name }}" name="{{ r.name }}" value="{{ r.value }}">
+    <input type="date" id="f-{{ r.name }}" name="{{ r.name }}" value="{{ r.value }}"{{ aria }}>
     {% elif r.kind == "number" %}
-    <input type="text" inputmode="numeric" id="f-{{ r.name }}" name="{{ r.name }}" value="{{ r.value }}">
+    <input type="text" inputmode="numeric" id="f-{{ r.name }}" name="{{ r.name }}" value="{{ r.value }}"{{ aria }}>
     {% elif r.kind == "long" %}
-    <textarea id="f-{{ r.name }}" name="{{ r.name }}" rows="3">{{ r.value }}</textarea>
+    <textarea id="f-{{ r.name }}" name="{{ r.name }}" rows="3"{{ aria }}>{{ r.value }}</textarea>
     {% elif r.kind == "choice" %}
-    <select id="f-{{ r.name }}" name="{{ r.name }}">
+    <select id="f-{{ r.name }}" name="{{ r.name }}"{{ aria }}>
       <option value="">—</option>
       {% for c in r.choices %}<option value="{{ c }}" {% if c == r.value %}selected{% endif %}>{{ c }}</option>{% endfor %}
     </select>
     {% else %}
-    <input type="{{ 'tel' if r.name == 'client_phone' else 'text' }}" id="f-{{ r.name }}" name="{{ r.name }}" value="{{ r.value }}">
+    <input type="{{ 'tel' if r.name == 'client_phone' else 'text' }}" id="f-{{ r.name }}" name="{{ r.name }}" value="{{ r.value }}"{{ aria }}>
     {% endif %}
-    {% for i in r.issues %}<p class="err">{{ i.message_hi }}<span class="gloss">{{ i.message_en }}</span></p>{% endfor %}
+    {% if r.issues %}<div id="e-{{ r.name }}">{% for i in r.issues %}<p class="err">{{ i.message_hi }}<span class="gloss">{{ i.message_en }}</span></p>{% endfor %}</div>{% endif %}
   </div>
   {% endfor %}
+  </div>
 
-  <details class="transcript">
+  <details class="said" open>
     <summary>{{ t("What you said", "आपने क्या कहा") }}</summary>
-    <p>{{ draft.transcript }}</p>
+    <p class="longtext" tabindex="0">{{ draft.transcript }}</p>
   </details>
 
   <button type="submit" class="primary">{{ t("Generate draft", "प्रारूप बनाएँ") }}</button>

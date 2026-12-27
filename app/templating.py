@@ -5,6 +5,9 @@ from fastapi.templating import Jinja2Templates
 from jinja2 import pass_context
 from markupsafe import Markup, escape
 
+from app.cases.kinds import kind_of
+from app.services.diary import court_no, day_label, weekday_short
+
 templates = Jinja2Templates(directory=str(Path(__file__).resolve().parent / "templates"))
 
 
@@ -24,6 +27,10 @@ def tt(ctx, en: str, hi: str) -> Markup:
 
 templates.env.globals["t"] = t
 templates.env.globals["tt"] = tt
+templates.env.globals["kind_of"] = kind_of
+templates.env.globals["court_no"] = court_no
+templates.env.globals["day_label"] = day_label
+templates.env.globals["weekday_short"] = weekday_short
 
 
 def plain(text: str) -> str:

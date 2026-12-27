@@ -1,16 +1,17 @@
 {% extends "base.html" %}
 {% block title %}Draft{% endblock %}
 {% block content %}
-<p class="review">{{ label_hi }}<span class="gloss">{{ label_en }}</span></p>
-<h1>{{ dt.label_hi }}</h1>
-<p class="sub">{{ dt.label_en }}{% if case %}<span class="gloss">{{ case.title }}</span>{% endif %}</p>
+<header class="draft-head">
+  <h1>{{ dt.label_hi }}</h1>
+  <p class="sub">{{ dt.label_en }}{% if case %}, <a href="/cases/{{ case.id }}">{{ case.title }}</a>{% endif %}</p>
+</header>
 
+<div class="split draft">
+<div class="rail">
 <div class="actions">
   <a class="primary" href="/drafts/{{ draft.id }}/docx?lang={{ draft.language }}">{{ t("Download (.docx)", "डाउनलोड (.docx)") }}</a>
-  <a class="secondary" href="/drafts/{{ draft.id }}/docx?lang={{ other }}">
-    {{ t("Generate in other language", "दूसरी भाषा में बनाएँ") }} ({{ "English" if other == "en" else "हिंदी" }})
-  </a>
-  <a class="link" href="/drafts/{{ draft.id }}/confirm">{{ t("Edit facts", "तथ्य बदलें") }}</a>
+  <a class="secondary" href="/drafts/{{ draft.id }}/docx?lang={{ other }}"><span>{{ t("Generate in other language", "दूसरी भाषा में बनाएँ") }} ({{ "English" if other == "en" else "हिंदी" }})</span></a>
+  <a class="secondary" href="/drafts/{{ draft.id }}/confirm">{{ t("Edit facts", "तथ्य बदलें") }}</a>
 </div>
 
 {% if timeline %}
@@ -23,7 +24,7 @@
   <table>
     <tbody>
     {% for it in timeline.items %}
-      <tr>
+      <tr{% if it.estimated %} class="is-est"{% endif %}>
         <th scope="row">{{ it.label_hi }}<span class="gloss">{{ it.label_en }}</span></th>
         <td>
           <strong>{{ it.due.strftime("%d.%m.%Y") }}</strong>
@@ -40,9 +41,12 @@
   <a class="secondary" href="/drafts/{{ draft.id }}/ics">{{ t("Add to calendar (.ics)", "कैलेंडर में जोड़ें (.ics)") }}</a>
 </section>
 {% endif %}
+</div>
 
 <section class="preview">
-  <h2>{{ t("Preview", "पूर्वावलोकन") }}</h2>
-  <pre lang="{{ draft.language }}">{{ text | plain }}</pre>
+  <h2 class="sr">{{ t("Preview", "पूर्वावलोकन") }}</h2>
+  <p class="review">{{ label_hi }} <span class="gloss">{{ label_en }}</span></p>
+  <pre class="paper" lang="{{ draft.language }}">{{ text | plain }}</pre>
 </section>
+</div>
 {% endblock %}
