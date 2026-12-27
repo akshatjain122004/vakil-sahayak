@@ -41,8 +41,8 @@ This file tracks status. **Update it at the end of every task** (see "How to upd
 | 10 | Section finder web | 25–26 | ✅ Complete |
 | 11 | v2.0 review & release | — | ✅ 2026-12-21 |
 
-**Next task:** the owner reviews the redesign on `design/change` (branched from `fix/remaining-minors`, so it contains that branch); merge both into `main` only on the owner's word. Before that: merge `fix/remaining-minors` (the last deferred minors, 2026-12-21) into `main` once the owner says so. Still open from v1.0: record the demo video.
-**Test suite:** 494 passing (`uv run pytest -q`) on `design/change` (2026-12-27); 472 on `fix/remaining-minors`.
+**Next task:** record the demo video (still open from v1.0). `design/change` (the redesign, with the last deferred minors from `fix/remaining-minors`) was merged into `main` on 2026-12-27 on the owner's word.
+**Test suite:** 494 passing (`uv run pytest -q`) after the redesign (2026-12-27).
 **Live:** https://vakil-sahayak.onrender.com (`/healthz` → `{"ok":true}`, checked 2026-12-21 after the v2.0 deploy).
 
 Legend: ✅ complete · 🟡 in progress · ⬜ not started · ⛔ blocked
