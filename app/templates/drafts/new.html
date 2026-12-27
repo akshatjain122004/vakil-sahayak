@@ -1,41 +1,43 @@
 {% extends "base.html" %}
 {% block title %}New draft{% endblock %}
+{% block foot %}{% endblock %}
 {% block content %}
 <h1>{{ t("New draft", "नया प्रारूप") }}</h1>
-{% include "drafts/_error.html" %}
-<p class="privacy">{% include "_privacy.html" %}</p>
 
-<form method="post" action="/drafts" id="draft-form" class="stack">
-  <label class="label" for="doc_type">{{ t("Document", "दस्तावेज़") }}</label>
-  <select name="doc_type" id="doc_type">
-    {% for dt in doc_types %}
-    <option value="{{ dt.key }}" {% if dt.key == doc_type %}selected{% endif %}>{{ dt.label_hi }} ({{ dt.label_en }})</option>
-    {% endfor %}
-  </select>
-
-  <fieldset class="seg">
-    <legend class="label">{{ t("Draft language", "प्रारूप की भाषा") }}</legend>
-    <label><input type="radio" name="language" value="hi" {% if language == "hi" %}checked{% endif %}> हिंदी</label>
-    <label><input type="radio" name="language" value="en" {% if language == "en" %}checked{% endif %}> English</label>
-  </fieldset>
-
-  <fieldset class="matters">
-    <legend class="label">{{ t("Matter", "मामला") }}</legend>
-    <div class="matter-list">
-      <label class="matter"><input type="radio" name="case_id" value="" {% if not case_id %}checked{% endif %}>
-        <span><strong>{{ t("New matter", "नया मामला") }}</strong></span></label>
-      {% for c in cases %}
-      <label class="matter"><input type="radio" name="case_id" value="{{ c.id }}" {% if c.id == case_id %}checked{% endif %}>
-        <span>{{ c.title }}{% if c.cnr %}<span class="meta">{{ c.cnr }}</span>{% endif %}</span></label>
+<form method="post" action="/drafts" id="draft-form" class="speak-form">
+  <div class="setup">
+    <div class="field"><label for="doc_type">{{ t("Document", "दस्तावेज़") }}</label>
+    <select name="doc_type" id="doc_type">
+      {% for dt in doc_types %}
+      <option value="{{ dt.key }}" {% if dt.key == doc_type %}selected{% endif %}>{{ dt.label_hi }} ({{ dt.label_en }})</option>
       {% endfor %}
-    </div>
-  </fieldset>
+    </select></div>
 
-  {% include "_recorder.html" %}
+    <fieldset class="seg">
+      <legend class="label">{{ t("Draft language", "प्रारूप की भाषा") }}</legend>
+      <label><input type="radio" name="language" value="hi" {% if language == "hi" %}checked{% endif %}> हिंदी</label>
+      <label><input type="radio" name="language" value="en" {% if language == "en" %}checked{% endif %}> English</label>
+    </fieldset>
 
-  {% include "drafts/_transcript.html" %}
+    <fieldset class="matters">
+      <legend class="label">{{ t("Matter", "मामला") }}</legend>
+      <div class="matter-list">
+        <label class="matter"><input type="radio" name="case_id" value="" {% if not case_id %}checked{% endif %}>
+          <span>{{ t("New matter", "नया मामला") }}</span></label>
+        {% for c in cases %}
+        <label class="matter"><input type="radio" name="case_id" value="{{ c.id }}" {% if c.id == case_id %}checked{% endif %}>
+          <span>{{ c.title }}{% if c.cnr %}<span class="meta">{{ c.cnr }}</span>{% endif %}</span></label>
+        {% endfor %}
+      </div>
+    </fieldset>
+  </div>
 
-  <button type="submit" class="primary ink">{{ t("Extract facts", "तथ्य निकालें") }}</button>
+  <div class="dictate">
+    {% include "_recorder.html" %}
+    <p class="privacy">{% include "_privacy.html" %}</p>
+    {% include "drafts/_transcript.html" %}
+    <button type="submit" class="primary">{{ t("Extract facts", "तथ्य निकालें") }}</button>
+  </div>
 </form>
 {% endblock %}
 {% block scripts %}<script src="/static/record.js" defer></script>{% endblock %}

@@ -62,7 +62,7 @@ def test_start_cli_switches_client_to_telegram(session, adv, deps, tg):
     assert tg.sent[-1][0] == 777 and client.name in tg.sent[-1][1]
 
 
-@pytest.mark.parametrize("text", ["/start adv_nope", "/start cli_nope", "/start", "/start garbage"])
+@pytest.mark.parametrize("text", ["/start adv_nope", "/start cli_nope", "/start garbage"])
 def test_bad_token_replies_expired(session, adv, deps, tg, text):
     handle_update(_msg(text), session, deps)
     assert "expired" in tg.sent[-1][1]
@@ -206,7 +206,8 @@ def test_voice_with_missing_field_sends_confirm_link_and_no_document(session, li
     assert vtg.documents == []
     draft = session.exec(select(Draft).where(Draft.advocate_id == linked.id)).one()
     reply = vtg.sent[-1][1]
-    assert f"http://testserver/w/{linked.token}?next=/drafts/{draft.id}/confirm" in reply
+    assert "http://testserver/w/" in reply and f"?next=/drafts/{draft.id}/confirm" in reply
+    assert linked.token not in reply   # never the master token in a URL
     assert "आहर्ता का पता" in reply or "drawer" in reply.lower()
     assert draft.status == "pending"
 
@@ -321,3 +322,71 @@ def test_using_the_bot_keeps_the_workspace_alive(session, adv, deps, tg, text):
     handle_update(_msg(text), session, deps)
     assert cleanup_workspaces(session, utcnow()) == 0
     assert session.exec(select(Advocate).where(Advocate.token == adv.token)).first() is not None
+
+
+# ---- remaining minors: /start help, failed document, timeline marks, quota refunds ----------------------
+
+from app.messaging.notifier import TelegramError  # noqa: E402
+from app.models import Usage  # noqa: E402
+
+
+def _used(session, adv, kind):
+    session.expire_all()
+    row = session.exec(select(Usage).where(Usage.scope == f"ws:{adv.id}", Usage.kind == kind)).first()
+    return row.count if row else 0
+
+
+def test_start_without_payload_shows_help(session, deps, tg):
+    handle_update(_msg("/start"), session, deps)
+    assert tg.sent[-1][1] == telegram_bot.HELP
+
+
+def test_start_with_bad_payload_still_says_expired(session, deps, tg):
+    handle_update(_msg("/start adv_nope"), session, deps)
+    assert tg.sent[-1][1] == telegram_bot.EXPIRED
+
+
+def test_failed_document_send_tells_the_user(session, linked, vdeps, vtg):
+    def broken(*a):
+        raise TelegramError("sendDocument: HTTP 413")
+    vtg.send_document = broken
+    handle_update(_voice(), session, vdeps)
+    draft = session.exec(select(Draft).where(Draft.advocate_id == linked.id)).one()
+    reply = vtg.sent[-1][1]
+    assert "Could not send the draft file" in reply and f"/drafts/{draft.id}" in reply
+
+
+def test_bot_timeline_marks_estimated_dates(session, linked, vdeps, vtg):
+    handle_update(_voice(), session, vdeps)
+    timeline = vtg.sent[-1][1]
+    assert "(estimated)" in timeline
+
+
+def test_bot_timeline_shows_holiday_filing_date(session, linked, vdeps, vtg, monkeypatch):
+    from app.deadlines.s138 import S138Timeline, TimelineItem
+    tl = S138Timeline(items=[TimelineItem("complaint_last_day", "Last day to file complaint", "परिवाद",
+                                          date(2026, 12, 13), filing_allowed_on=date(2026, 12, 14))])
+    monkeypatch.setattr(telegram_bot.svc, "draft_timeline", lambda *a, **k: tl)
+    handle_update(_voice(), session, vdeps)
+    assert "holiday: may be filed on 14.12.2026" in vtg.sent[-1][1]
+
+
+@pytest.mark.parametrize("error", [AudioTooLong(120, 90), TranscriptionFailed("sarvam HTTP 500")])
+def test_failed_transcription_refunds_stt(session, linked, vdeps, vtg, error):
+    vdeps.transcriber = FakeTranscriber(error=error)
+    handle_update(_voice(), session, vdeps)
+    assert _used(session, linked, "stt") == 0
+
+
+def test_failed_download_refunds_stt(session, linked, vdeps, vtg):
+    handle_update(_voice(file_id="missing"), session, vdeps)
+    assert "Could not fetch" in vtg.sent[-1][1] and _used(session, linked, "stt") == 0
+
+
+def test_llm_down_refunds_only_the_failed_llm_call(session, linked, vdeps, vtg):
+    class DownExtractor:
+        def extract(self, *a):
+            raise LLMUnavailable("openai 500")
+    vdeps.extractor = DownExtractor()
+    handle_update(_voice(), session, vdeps)
+    assert _used(session, linked, "stt") == 1 and _used(session, linked, "llm") == 0

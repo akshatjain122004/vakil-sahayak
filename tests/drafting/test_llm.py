@@ -181,3 +181,52 @@ def test_extractor_prompt_turns_spoken_numbers_into_digits():
     FactExtractor(stub, "m").extract("s138_notice", "x", date(2026, 12, 9))
     prompt = _prompt_text(stub.calls[0])
     assert "Forty Five, Sector Eleven" in prompt and "45, Sector 11" in prompt
+
+
+# --- strip_citations: the draft's own parties may appear as "X vs Y"; empty slots get a placeholder ---
+
+def test_own_parties_vs_kept_other_cases_dropped():
+    text = "That the matter Suresh Jain vs Mahesh Kumar is pending. As in Rangappa vs Mohan, pay."
+    assert strip_citations(text, parties=("Suresh Jain", "Mahesh Kumar")) == \
+        "That the matter Suresh Jain vs Mahesh Kumar is pending."
+
+
+def test_state_vs_accused_kept_for_own_accused():
+    assert strip_citations("That in State vs Ramesh the applicant is in custody.", parties=("Ramesh",)) == \
+        "That in State vs Ramesh the applicant is in custody."
+
+
+def test_parties_do_not_unlock_law_reports_or_courts():
+    text = "That Suresh vs Mahesh, AIR 1999 SC 1 applies."
+    assert strip_citations(text, parties=("Suresh", "Mahesh")) == ""
+
+
+def test_without_parties_vs_still_dropped():
+    assert strip_citations("That Suresh Jain vs Mahesh Kumar is pending.") == ""
+
+
+def test_writer_keeps_own_parties_vs_sentence():
+    def make(cls):
+        return cls(liability_paragraph="That Suresh Jain vs Mahesh Kumar concerns a loan. See Rangappa v. Mohan.")
+    out = NarrativeWriter(StubOpenAI(parsed=make), "m").write("s138_notice", "en", S138)
+    assert out["liability_paragraph"] == "That Suresh Jain vs Mahesh Kumar concerns a loan."
+
+
+@pytest.mark.parametrize("lang,placeholder", [("en", "[To be completed by the advocate]"),
+                                              ("hi", "[अधिवक्ता द्वारा भरा जाए]")])
+def test_slot_emptied_by_filter_gets_placeholder(lang, placeholder):
+    def make(cls):
+        kw = {"liability_paragraph": "As held in Rangappa v. Mohan, (2010) 11 SCC 441, it is due."}
+        if lang == "hi":
+            model = cls.model_fields["facts_hi"].annotation
+            kw["facts_hi"] = model(**{n: None for n in model.model_fields})
+        return cls(**kw)
+    out = NarrativeWriter(StubOpenAI(parsed=make), "m").write("s138_notice", lang, S138)
+    assert out["liability_paragraph"] == placeholder
+
+
+def test_devanagari_fact_with_citation_is_dropped():
+    stub = StubOpenAI(parsed=lambda cls: _hindi(cls, complainant_name="सुरेश जैन",
+                                                bank_name="स्टेट बैंक बनाम महेश"))
+    out = NarrativeWriter(stub, "m").write("s138_notice", "hi", S138)
+    assert out["_facts"] == {"complainant_name": "सुरेश जैन"}

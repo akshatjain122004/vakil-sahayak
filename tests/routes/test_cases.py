@@ -152,3 +152,17 @@ def test_language_toggle(client, session, ws):
     assert r.headers["location"] == "/"
     assert "आज की वाद सूची" in client.get("/").text
     assert client.post("/settings/language", data={"lang": "fr"}).status_code == 422
+
+
+def test_home_diary_hangs_every_matter_of_the_next_14_days(client, session, ws):
+    html = client.get("/").text
+    assert html.count('type="radio" name="day"') == 14
+    soon = [c for c in _cases(session, ws) if c.next_date and TODAY < c.next_date <= TODAY + timedelta(days=13)]
+    for c in soon:
+        panel = html.split(f'id="day-{c.next_date.isoformat()}"')[1].split("</section>")[0]
+        assert c.title in panel
+
+
+def test_home_uses_no_outside_fonts(client, ws):
+    html = client.get("/").text
+    assert "googleapis" not in html and "gstatic" not in html

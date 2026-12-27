@@ -1,96 +1,108 @@
 {% extends "base.html" %}
 {% block title %}{{ case.title }}{% endblock %}
 {% block content %}
-<a class="link" href="/">← {{ t("Dashboard", "डैशबोर्ड") }}</a>
-<h1>{{ case.title }}</h1>
-<p class="sub">{% if case.court %}<strong>{{ case.court }}</strong>, {% endif %}{{ case.case_type }}<span class="stage">{{ case.stage }}</span></p>
+<a class="back" href="/">← {{ tt("Cause list", "वाद सूची") }}</a>
+<header class="case-head">
+  <div>
+    <h1>{{ case.title }}</h1>
+    {% with k = kind_of(case.case_type) %}<p class="sub"><span class="kind kind-{{ k.key }}">{{ tt(k.en, k.hi) }}</span> {{ case.case_type }}</p>{% endwith %}
+  </div>
+  <dl class="facts">
+    <div class="key"><dt>{{ t("Next date", "अगली तारीख") }}</dt>
+      <dd>{% if case.next_date %}{{ case.next_date.strftime("%d.%m.%Y") }}{% if case.next_date < today %} <span class="passed">{{ tt("passed", "निकल गई") }}</span>{% endif %}{% else %}{{ tt("Not set", "तय नहीं") }}{% endif %}</dd></div>
+    <div><dt>{{ t("Court", "कोर्ट") }}</dt><dd>{{ case.court or tt("Not filed", "दायर नहीं") }}</dd></div>
+    <div><dt>{{ t("Stage", "चरण") }}</dt><dd>{{ case.stage }}</dd></div>
+    <div><dt>CNR</dt><dd class="code">{{ case.cnr or tt("Not added", "जोड़ा नहीं") }}</dd></div>
+  </dl>
+</header>
 {% include "_flash.html" %}
-{% set sent_en, sent_hi = "Next-date update sent to the client on Telegram.", "अगली तारीख की सूचना मुवक्किल को टेलीग्राम पर भेज दी गई।" %}
-{% include "_delivery.html" %}
 
-<dl class="facts">
-  <dt>{{ t("Next date", "अगली तारीख") }}</dt>
-  <dd>{% if case.next_date %}<strong>{{ case.next_date.strftime("%d.%m.%Y") }}</strong>{% if case.next_date < today %} <span class="est">{{ t("passed", "निकल गई") }}</span>{% endif %}{% else %}—{% endif %}</dd>
-  <dt>CNR</dt>
-  <dd>{{ case.cnr or "—" }}</dd>
-</dl>
+<div class="split">
+  <div class="flow">
+    <section>
+      <h2>{{ t("Hearings", "सुनवाई") }}</h2>
+      <ul class="rows">
+        {% for h in hearings %}
+        <li class="dated"><span class="datebox"><b>{{ h.date.day }}</b><small>{{ h.date.strftime("%b %Y") }}</small></span>
+          <span><span class="title">{{ h.stage }}</span><span class="meta">{{ h.outcome }}</span>
+            {% if h.next_date %}<span class="meta">{{ tt("Next date", "अगली तारीख") }} {{ h.next_date.strftime("%d.%m.%Y") }}</span>{% endif %}</span></li>
+        {% else %}
+        <li class="empty">{{ t("No hearings recorded yet.", "अभी कोई सुनवाई दर्ज नहीं।") }}</li>
+        {% endfor %}
+      </ul>
+      {% if case.cnr %}
+      <form method="post" action="/cases/{{ case.id }}/refresh">
+        <button type="submit" class="small">{{ t("Refresh from eCourts (mock)", "eCourts (मॉक) से अपडेट") }}</button>
+      </form>
+      {% endif %}
+    </section>
 
-{% if not case.cnr %}
-<form method="post" action="/cases/{{ case.id }}/cnr" class="inline">
-  <label class="label" for="cnr">{{ t("Add CNR to track this case", "केस ट्रैक करने हेतु सीएनआर जोड़ें") }}</label>
-  <input id="cnr" name="cnr" maxlength="20" placeholder="RJUD010012342026" value="{{ form.get('cnr', '') }}" autocapitalize="characters">
-  <button type="submit" class="secondary">{{ t("Save CNR", "सीएनआर सहेजें") }}</button>
-</form>
-{% endif %}
+    <section>
+      <h2>{{ t("Deadlines", "समय-सीमाएँ") }}</h2>
+      {% if deadlines %}
+      <ul class="rows">
+        {% for d in deadlines %}
+        <li class="dated"><span class="datebox{% if d.estimated %} is-est{% endif %}"><b>{{ d.due.day }}</b><small>{{ d.due.strftime("%b %Y") }}</small></span><span><span class="title">{{ t(d.label_en, d.label_hi) }}</span>
+          {% if d.estimated %}<span class="est">(अनुमानित / estimated)</span>{% endif %}
+          {% if d.filing_allowed_on and d.filing_allowed_on != d.due %}<span class="filing">{{ t("Holiday: may be filed on", "अवकाश: दायर कर सकते हैं") }} {{ d.filing_allowed_on.strftime("%d.%m.%Y") }}</span>{% endif %}
+        </span></li>
+        {% endfor %}
+      </ul>
+      <p class="verify">{{ t("Computed by rule — verify before relying.", "नियम से गणना — भरोसा करने से पहले जाँचें (verify before relying).") }}</p>
+      {% else %}<p class="empty">{{ t("No deadlines.", "कोई समय-सीमा नहीं।") }}</p>{% endif %}
+    </section>
 
-<section class="card">
-  <h2>{{ t("Client", "मुवक्किल") }}</h2>
-  <p><strong>{{ client.name }}</strong><br>
-    {{ client.phone or t("No phone yet", "फ़ोन नंबर नहीं") }}<span class="gloss">{{ tt("Updates by", "अपडेट माध्यम") }} {{ "WhatsApp" if client.preferred_channel == "whatsapp" else "Telegram" }}</span></p>
-  <a class="link" href="/clients/{{ client.id }}">{{ t("Edit phone / channel", "फ़ोन / माध्यम बदलें") }}</a>
-  {% if client.telegram_chat_id %}
-  <p class="sub">✅ {{ t("Client linked on Telegram", "मुवक्किल टेलीग्राम से जुड़े हैं") }}</p>
-  {% elif client_tg_link %}
-  <p class="sub">{{ t("Share this link with the client to get updates on Telegram:", "टेलीग्राम पर अपडेट हेतु यह लिंक मुवक्किल को भेजें:") }}<br>
-    <a class="tg-link" href="{{ client_tg_link }}" target="_blank" rel="noopener">{{ client_tg_link }}</a></p>
-  {% endif %}
-</section>
+    <section>
+      <h2>{{ t("Drafts", "प्रारूप") }}</h2>
+      {% if drafts %}
+      <ul class="rows">
+        {% for d in drafts %}
+        <li><a href="/drafts/{{ d.id }}"><span class="title">{{ d.doc_type.replace("_", " ")|capitalize }}</span>
+          <span class="meta">{{ "हिंदी" if d.language == "hi" else "English" }}, {{ tt(d.status, "पुष्ट" if d.status == "confirmed" else "लंबित") }}</span></a></li>
+        {% endfor %}
+      </ul>
+      {% else %}<p class="empty">{{ t("No drafts for this case yet.", "इस केस का अभी कोई प्रारूप नहीं।") }}</p>{% endif %}
+      <a class="secondary" href="/drafts/new?case_id={{ case.id }}">{{ t("New draft for this case", "इस केस के लिए नया प्रारूप") }}</a>
+    </section>
+  </div>
 
-{% if case.cnr %}
-<form method="post" action="/cases/{{ case.id }}/refresh">
-  <button type="submit" class="secondary">{{ t("Refresh from eCourts (mock)", "eCourts (मॉक) से अपडेट") }}</button>
-</form>
-{% endif %}
+  <div class="rail">
+    {% set sent_en, sent_hi = "Next-date update sent to the client on Telegram.", "अगली तारीख की सूचना मुवक्किल को टेलीग्राम पर भेज दी गई।" %}
+    {% include "_delivery.html" %}
 
-<section>
-  <h2>{{ t("Simulate a hearing", "सुनवाई दर्ज करें (सिमुलेशन)") }}</h2>
-  <form method="post" action="/cases/{{ case.id }}/hearing" class="stack">
-    <label class="label" for="next_date">{{ t("Next date", "अगली तारीख") }}</label>
-    <input type="date" id="next_date" name="next_date" value="{{ form.get('next_date', '') }}" required>
-    <label class="label" for="stage">{{ t("Stage", "चरण") }}</label>
-    <input id="stage" name="stage" value="{{ form.get('stage', case.stage) }}" required>
-    <label class="label" for="outcome">{{ t("What happened today", "आज क्या हुआ") }}</label>
-    <input id="outcome" name="outcome" value="{{ form.get('outcome', '') }}" placeholder="Adjourned at request of opposite party" required>
-    <button type="submit" class="primary">{{ t("Record hearing", "सुनवाई दर्ज करें") }}</button>
-  </form>
-</section>
+    {% if not case.cnr %}
+    <form method="post" action="/cases/{{ case.id }}/cnr" class="stack">
+      <div class="field"><label for="cnr">{{ t("Add CNR to track this case", "केस ट्रैक करने हेतु सीएनआर जोड़ें") }}</label>
+      <input id="cnr" name="cnr" maxlength="20" placeholder="RJUD010012342026" value="{{ form.get('cnr', '') }}" autocapitalize="characters" autocomplete="off" spellcheck="false"></div>
+      <button type="submit" class="secondary">{{ t("Save CNR", "सीएनआर सहेजें") }}</button>
+    </form>
+    {% endif %}
 
-<section>
-  <h2>{{ t("Deadlines", "समय-सीमाएँ") }}</h2>
-  {% if deadlines %}
-  <p class="verify">{{ t("Computed by rule — verify before relying.", "नियम से गणना — भरोसा करने से पहले जाँचें (verify before relying).") }}</p>
-  <ul class="ruled">
-    {% for d in deadlines %}
-    <li class="dated"><span class="datebox"><b>{{ d.due.day }}</b><small>{{ d.due.strftime("%b %Y") }}</small></span><span><span class="title">{{ t(d.label_en, d.label_hi) }}</span>
-      {% if d.estimated %}<span class="est">(अनुमानित / estimated)</span>{% endif %}
-      {% if d.filing_allowed_on and d.filing_allowed_on != d.due %}<span class="filing">{{ t("Holiday: may be filed on", "अवकाश: दायर कर सकते हैं") }} {{ d.filing_allowed_on.strftime("%d.%m.%Y") }}</span>{% endif %}
-    </span></li>
-    {% endfor %}
-  </ul>
-  {% else %}<p class="empty">{{ t("No deadlines.", "कोई समय-सीमा नहीं।") }}</p>{% endif %}
-</section>
+    <section class="client">
+      <h2>{{ t("Client", "मुवक्किल") }}</h2>
+      <p><span class="title">{{ client.name }}</span>
+        <span class="meta">{{ client.phone or tt("No phone yet", "फ़ोन नंबर नहीं") }}. {{ tt("Updates by", "अपडेट माध्यम") }} {{ "WhatsApp" if client.preferred_channel == "whatsapp" else "Telegram" }}</span></p>
+      <a class="small" href="/clients/{{ client.id }}">{{ t("Edit phone / channel", "फ़ोन / माध्यम बदलें") }}</a>
+      {% if client.telegram_chat_id %}
+      <p class="linked">✓ {{ t("Client linked on Telegram", "मुवक्किल टेलीग्राम से जुड़े हैं") }}</p>
+      {% elif client_tg_link %}
+      <p class="hint">{{ t("Share this link with the client to get updates on Telegram:", "टेलीग्राम पर अपडेट हेतु यह लिंक मुवक्किल को भेजें:") }}
+        <a class="tg-link" href="{{ client_tg_link }}" target="_blank" rel="noopener">{{ client_tg_link }}</a></p>
+      {% endif %}
+    </section>
 
-<section>
-  <h2>{{ t("Hearings", "सुनवाई") }}</h2>
-  <ul class="ruled">
-    {% for h in hearings %}
-    <li class="dated"><span class="datebox"><b>{{ h.date.day }}</b><small>{{ h.date.strftime("%b %Y") }}</small></span>
-      <span><span class="title">{{ h.stage }}</span><span class="meta">{{ h.outcome }}</span>
-        {% if h.next_date %}<span class="meta">{{ tt("Next date", "अगली तारीख") }} {{ h.next_date.strftime("%d.%m.%Y") }}</span>{% endif %}</span></li>
-    {% else %}
-    <li class="empty">{{ t("No hearings recorded yet.", "अभी कोई सुनवाई दर्ज नहीं।") }}</li>
-    {% endfor %}
-  </ul>
-</section>
-
-<section>
-  <h2>{{ t("Drafts", "प्रारूप") }}</h2>
-  <ul class="ruled">
-    {% for d in drafts %}
-    <li><a href="/drafts/{{ d.id }}"><span class="title">{{ d.doc_type.replace("_", " ")|capitalize }}</span>
-      <span class="meta">{{ "हिंदी" if d.language == "hi" else "English" }}, {{ tt(d.status, "पुष्ट" if d.status == "confirmed" else "लंबित") }}</span></a></li>
-    {% endfor %}
-  </ul>
-  <a class="secondary" href="/drafts/new?case_id={{ case.id }}">{{ t("New draft for this case", "इस केस के लिए नया प्रारूप") }}</a>
-</section>
+    <section>
+      <h2>{{ t("Simulate a hearing", "सुनवाई दर्ज करें (सिमुलेशन)") }}</h2>
+      <form method="post" action="/cases/{{ case.id }}/hearing" class="stack">
+        <div class="field"><label for="next_date">{{ t("Next date", "अगली तारीख") }}</label>
+        <input type="date" id="next_date" name="next_date" value="{{ form.get('next_date', '') }}" required></div>
+        <div class="field"><label for="stage">{{ t("Stage", "चरण") }}</label>
+        <input id="stage" name="stage" value="{{ form.get('stage', case.stage) }}" required></div>
+        <div class="field"><label for="outcome">{{ t("What happened today", "आज क्या हुआ") }}</label>
+        <input id="outcome" name="outcome" value="{{ form.get('outcome', '') }}" placeholder="Adjourned at request of opposite party" required></div>
+        <button type="submit" class="primary">{{ t("Record hearing", "सुनवाई दर्ज करें") }}</button>
+      </form>
+    </section>
+  </div>
+</div>
 {% endblock %}

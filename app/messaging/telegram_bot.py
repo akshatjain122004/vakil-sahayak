@@ -11,14 +11,16 @@ from app.clock import today_ist, utcnow
 from app.config import Settings, get_settings
 from app.drafting.doctypes import DOC_TYPES
 from app.drafting.llm import LLMUnavailable
-from app.drafting.render import fmt_date, review_label
-from app.limits import LIMIT_MESSAGE, QuotaExceeded, consume_quota
+from app.drafting.render import review_label
+from app.limits import LIMIT_MESSAGE, QuotaExceeded, consume_quota, refund_quota
+from app.messaging.messages import deadline_line
 from app.messaging.notifier import Notifier, TelegramChannel, TelegramError
 from app.models import Advocate, ChatDraftChoice, Client, Draft
 from app.services import drafts as svc
 from app.services.briefing import build_briefing
 from app.stt.audio import AudioError, AudioTooLong
 from app.stt.sarvam import TranscriptionFailed
+from app.workspace import login_link
 
 log = logging.getLogger(__name__)
 
@@ -55,6 +57,8 @@ NO_DOWNLOAD = ("वॉइस नोट डाउनलोड नहीं हो
 NO_TRANSCRIPT = ("रिकॉर्डिंग को लिखित रूप में नहीं बदला जा सका।", "Could not transcribe the recording.")
 LLM_DOWN = ("ड्राफ्ट सेवा अभी उपलब्ध नहीं है, थोड़ी देर बाद फिर कोशिश करें।",
             "The drafting service is unavailable right now, please try again in a few minutes.")
+NO_DOCUMENT = ("ड्राफ्ट फ़ाइल नहीं भेजी जा सकी। यहाँ खोलें (24 घंटे मान्य): {link}\n"
+               "Could not send the draft file. Open it here (valid 24 hours): {link}")
 INCOMPLETE = ("कुछ जानकारी अधूरी है:\n{hi}\nयहाँ पूरा करें: {link}\n"
               "Some details are missing:\n{en}\nComplete them here: {link}")
 
@@ -150,7 +154,8 @@ def _timeline_text(draft: Draft, today) -> str | None:
         return None
     hi = draft.language == "hi"
     lines = ["समय-सीमा (धारा 138):" if hi else "Timeline (Section 138):"]
-    lines += [f"• {fmt_date(it.due)} — {it.label_hi if hi else it.label_en}" for it in timeline.items]
+    lines += [deadline_line(it.due, it.label_hi if hi else it.label_en, draft.language, estimated=it.estimated,
+                            filing_allowed_on=it.filing_allowed_on) for it in timeline.items]
     lines.append("(भरोसा करने से पहले जाँच लें)" if hi else "(verify before relying)")
     lines.append(review_label(draft.language))
     return "\n".join(lines)
@@ -171,8 +176,16 @@ def _voice_to_draft(session: Session, deps: BotDeps, chat_id: int, media: dict) 
         _reply(deps, chat_id, _both(TOO_LARGE))
         return
 
+    charged: list[str] = []
+
     def charge(kind: str) -> None:
         consume_quota(session, adv.id, kind, today, settings)
+        charged.append(kind)
+
+    def refund_last() -> None:
+        """The step that just failed was the last one charged: give that call back."""
+        if charged:
+            refund_quota(session, adv.id, charged.pop(), today)
 
     try:
         charge("stt")
@@ -189,22 +202,26 @@ def _voice_to_draft(session: Session, deps: BotDeps, chat_id: int, media: dict) 
         _reply(deps, chat_id, _both(LIMIT_MESSAGE[::-1]))
         return
     except AudioTooLong as e:
+        refund_last()
         _reply(deps, chat_id, f"रिकॉर्डिंग {e.limit} सेकंड से लंबी है। कृपया छोटी रिकॉर्डिंग भेजें।\n"
                               f"The recording is longer than {e.limit} s. Please send a shorter one.")
         return
     except (TranscriptionFailed, AudioError):
+        refund_last()
         _reply(deps, chat_id, _both(NO_TRANSCRIPT))
         return
     except LLMUnavailable:
+        refund_last()
         _reply(deps, chat_id, _both(LLM_DOWN))
         return
     except TelegramError as e:
         log.warning("voice download failed: %s", e)
+        refund_last()
         _reply(deps, chat_id, _both(NO_DOWNLOAD))
         return
 
     if issues:
-        link = f"{settings.public_base_url.rstrip('/')}/w/{adv.token}?next=/drafts/{draft.id}/confirm"
+        link = settings.public_base_url.rstrip("/") + login_link(settings, adv, f"/drafts/{draft.id}/confirm")
         _reply(deps, chat_id, INCOMPLETE.format(link=link, hi="\n".join(f"• {i.message_hi}" for i in issues),
                                                 en="\n".join(f"• {i.message_en}" for i in issues)))
         return
@@ -213,6 +230,8 @@ def _voice_to_draft(session: Session, deps: BotDeps, chat_id: int, media: dict) 
         deps.telegram.send_document(chat_id, filename, docx, review_label(draft.language))
     except TelegramError as e:
         log.warning("send draft failed: %s", e)
+        link = settings.public_base_url.rstrip("/") + login_link(settings, adv, f"/drafts/{draft.id}")
+        _reply(deps, chat_id, NO_DOCUMENT.format(link=link))
         return
     if text := _timeline_text(draft, today):
         _reply(deps, chat_id, text)
@@ -246,7 +265,9 @@ def handle_update(update: dict, session: Session, deps: BotDeps) -> None:
         return
     cmd, arg = _command(text)
     if cmd == "/start":
-        if arg.startswith("adv_") and _link_advocate(session, chat_id, arg[4:]):
+        if not arg:
+            _reply(deps, chat_id, HELP)
+        elif arg.startswith("adv_") and _link_advocate(session, chat_id, arg[4:]):
             _reply(deps, chat_id, LINKED_ADV)
         elif arg.startswith("cli_") and (client := _link_client(session, chat_id, arg[4:])):
             _reply(deps, chat_id, LINKED_CLIENT.format(name=client.name))

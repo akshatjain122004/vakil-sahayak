@@ -101,3 +101,12 @@ def test_refresh_case_passes_delivery_through(session):
     result = refresh_case(session, adv, due, MockCaseSource(rng_seed=3), TODAY, notifier=Notifier(None))
     hearing, d = result
     assert hearing.case_id == due.id and d.status == "link"
+
+
+def test_build_briefing_names_the_deadline_case(session):
+    adv = _ws(session)
+    case = session.exec(select(Case).where(Case.advocate_id == adv.id)).first()
+    session.add(Deadline(advocate_id=adv.id, case_id=case.id, key="k", label_en="Reply due", label_hi="जवाब",
+                         due=TODAY + timedelta(days=2)))
+    session.commit()
+    assert f"Reply due — {case.title}" in build_briefing(session, adv, TODAY)

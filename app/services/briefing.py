@@ -15,7 +15,10 @@ def build_briefing(session: Session, advocate: Advocate, today: date) -> str:
     deadlines = session.exec(select(Deadline).where(
         Deadline.advocate_id == advocate.id, Deadline.due >= today,
         Deadline.due <= today + timedelta(days=DEADLINE_WINDOW_DAYS)).order_by(Deadline.due)).all()
-    return briefing_text(advocate.name, advocate.language, today, list(cases), list(deadlines))
+    ids = {d.case_id for d in deadlines if d.case_id is not None}
+    titles = dict(session.exec(select(Case.id, Case.title).where(Case.advocate_id == advocate.id,
+                                                                 Case.id.in_(ids))).all()) if ids else {}
+    return briefing_text(advocate.name, advocate.language, today, list(cases), list(deadlines), titles)
 
 
 def advocate_recipient(advocate: Advocate) -> Recipient:

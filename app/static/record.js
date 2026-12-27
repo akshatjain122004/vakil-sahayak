@@ -6,9 +6,10 @@
   if (!btn) return;
   const label = document.getElementById("rec-label");
   const countdown = document.getElementById("countdown");
+  const reel = document.getElementById("reel");
   const status = document.getElementById("rec-status");
   const hindi = document.documentElement.lang === "hi";
-  const say = (en, hi) => (hindi ? hi + " · " + en : en);
+  const say = (en, hi) => (hindi ? hi + " (" + en + ")" : en);
 
   if (!window.MediaRecorder || !navigator.mediaDevices) {
     btn.disabled = true;
@@ -19,7 +20,13 @@
   const mimeType = TYPES.find((t) => MediaRecorder.isTypeSupported(t)) || "";
   let recorder = null, chunks = [], timer = null, left = MAX_SECONDS;
 
-  function stopTimer() { clearInterval(timer); timer = null; countdown.hidden = true; }
+  // The red tape under the figure runs out as the seconds do.
+  function setLeft(seconds) {
+    left = seconds;
+    countdown.textContent = left;
+    if (reel) reel.style.transform = `scaleX(${left / MAX_SECONDS})`;
+  }
+  function stopTimer() { clearInterval(timer); timer = null; setLeft(MAX_SECONDS); }
 
   async function start() {
     let stream;
@@ -38,12 +45,9 @@
     btn.setAttribute("aria-pressed", "true");
     label.textContent = say("Stop", "रोकें");
     status.textContent = say("Recording… speak the facts.", "रिकॉर्डिंग चालू है… तथ्य बोलें।");
-    left = MAX_SECONDS;
-    countdown.textContent = left;
-    countdown.hidden = false;
+    setLeft(MAX_SECONDS);
     timer = setInterval(() => {
-      left -= 1;
-      countdown.textContent = left;
+      setLeft(left - 1);
       if (left <= 0) stop();
     }, 1000);
   }

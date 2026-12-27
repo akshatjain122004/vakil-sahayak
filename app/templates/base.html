@@ -2,31 +2,36 @@
 <html lang="{{ ui_lang }}">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{% block title %}Vakil Sahayak{% endblock %} — वकील सहायक</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <meta name="theme-color" content="#b8232b">
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;700&family=Tiro+Devanagari+Hindi:ital@0;1&display=swap">
+  <meta name="theme-color" content="#dcead9">
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/static/fonts/anek-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="/static/app.css">
   <script src="/static/htmx.min.js" defer></script>
 </head>
 <body>
+  <a class="skip" href="#main">{{ tt("Skip to content", "सीधे सामग्री पर जाएँ") }}</a>
   <header class="top">
-    <div class="bar">
-      <a href="/" class="brand"><span class="brand-hi">वकील सहायक</span><span class="brand-en">Vakil Sahayak</span></a>
-      <form method="post" action="/settings/language" class="lang">
-        <input type="hidden" name="next" value="{{ request.url.path }}">
-        <input type="hidden" name="lang" value="{{ 'en' if ui_lang == 'hi' else 'hi' }}">
-        <button type="submit" aria-label="Switch language">{{ "English" if ui_lang == "hi" else "हिंदी" }}</button>
-      </form>
-    </div>
+    <a href="/" class="brand" aria-label="Vakil Sahayak, वकील सहायक">{% include "_mark.html" %}</a>
+    {% set path = request.url.path %}
+    <nav class="nav" aria-label="{{ tt('Main', 'मुख्य') }}">
+      <a href="/"{% if path == "/" or path.startswith("/cases") or path.startswith("/clients") %} aria-current="page"{% endif %}>{{ tt("Cause list", "वाद सूची") }}</a>
+      <a href="/drafts/new"{% if path.startswith("/drafts") %} aria-current="page"{% endif %}>{{ tt("New draft", "नया प्रारूप") }}</a>
+      <a href="/sections"{% if path.startswith("/sections") %} aria-current="page"{% endif %}>{{ tt("Section finder", "धारा खोजक") }}</a>
+      <a href="/bns"{% if path == "/bns" %} aria-current="page"{% endif %}>{{ tt("IPC to BNS", "आईपीसी से बीएनएस") }}</a>
+    </nav>
+    <form method="post" action="/settings/language" class="lang">
+      <input type="hidden" name="next" value="{{ request.url.path }}">
+      <input type="hidden" name="lang" value="{{ 'en' if ui_lang == 'hi' else 'hi' }}">
+      <button type="submit" lang="{{ 'en' if ui_lang == 'hi' else 'hi' }}" aria-label="{{ 'Switch to English' if ui_lang == 'hi' else 'भाषा हिंदी करें' }}">{{ "English" if ui_lang == "hi" else "हिंदी" }}</button>
+    </form>
   </header>
-  <main class="page">
+  <main class="page" id="main">
     {% block content %}{% endblock %}
   </main>
   <footer class="foot">
-    {% include "_privacy.html" %}
+    {% block foot %}<p>{% include "_privacy.html" %}</p>{% endblock %}
   </footer>
   {% block scripts %}{% endblock %}
 </body>

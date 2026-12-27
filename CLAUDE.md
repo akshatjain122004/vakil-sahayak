@@ -27,6 +27,7 @@ uv sync                                   # install deps (Python 3.12, .venv)
 uv run pytest -q                          # full test suite (must stay green)
 uv run pytest tests/deadlines -v          # one area
 uv run uvicorn app.main:app --reload      # dev server → http://localhost:8000
+uv run python scripts/dev_frontend.py --port 5173 --backend http://localhost:8001   # frontend on its own port (start the backend with --port 8001)
 uv run python scripts/poll_telegram.py    # local Telegram bot (deletes any webhook)
 uv run python scripts/set_webhook.py https://vakil-sahayak.onrender.com   # point the bot back at Render
 TEST_DATABASE_URL=<neon url> uv run pytest tests/routes -q   # suite on Postgres: DROPS ALL TABLES, never use a DB with real data; use a throwaway Neon branch (~16 min over the network), delete it after
@@ -54,16 +55,17 @@ app/
   deadlines/   calendar.py s138.py ics.py         ← statutory dates (pure code)
   drafting/    amount.py doctypes.py llm.py render.py
   stt/         audio.py sarvam.py
-  cases/       source.py                          ← CaseSource / MockCaseSource
+  cases/       source.py kinds.py                 ← CaseSource / MockCaseSource; kind_of(case_type) → colour key and name
   bns/         mapper.py                          ← IPC→BNS lookup over data/ipc_bns.json
   messaging/   messages.py notifier.py telegram_bot.py
-  services/    drafts.py hearings.py briefing.py
+  services/    drafts.py hearings.py briefing.py diary.py
   sections/    corpus.py finder.py evaluate.py      ← v2.0: bare-act corpus over data/sections.json; refs "BNS 318(4)" / "NI 138"; finder = Shortlister + clean_shortlist, FitExplainer + clean_explanation; evaluate = scoring + cache + cap + load_eval (accuracy line on the pages)
   routes/      pages.py drafts.py cases.py bns.py jobs.py telegram.py sections.py
-  templates/   *.html, drafts/<doc_type>/<lang>.txt.j2, sections/ (new, result, _explain, _explain_form), _recorder.html (shared mic widget)
+  templates/   *.html, drafts/<doc_type>/<lang>.txt.j2, sections/ (new, result, _explain, _explain_form), _recorder.html (shared mic widget), _mark.html (the name as SVG)
+  static/      app.css diary.js record.js htmx.min.js favicon.svg fonts/
   data/        court_holidays.json ipc_bns.json sections.json finder_eval.json (measured accuracy, written by eval --record)
 evals/        section_finder/cases.jsonl README.md ← v2.0: 46-case test set from judgments (validated by tests/sections/test_cases_file.py)
-scripts/       poll_telegram.py set_webhook.py build_sections.py eval_section_finder.py
+scripts/       dev_frontend.py poll_telegram.py set_webhook.py build_sections.py eval_section_finder.py
 Dockerfile render.yaml
 tests/         mirrors app/
 ```
@@ -72,7 +74,7 @@ tests/         mirrors app/
 
 - Every draft, .docx and timeline carries **"Draft — for advocate review"** / "प्रारूप — अधिवक्ता द्वारा जाँच हेतु".
 - **No LLM-computed dates.** Statutory dates come only from `app/deadlines/`, and the UI shows "verify before relying".
-- **No case-law citations.** LLM narrative always passes through `strip_citations`. The LLM fills only the narrative slots declared in `DOC_TYPES`. Legal structure lives in the templates.
+- **No case-law citations.** LLM narrative always passes through `strip_citations` (the writer passes the draft's own party names, from `PARTY_FIELDS`, so "Suresh Jain vs Mahesh Kumar" or "State vs <accused>" stays; law reports, courts and precedent words never do). A slot the filter empties renders `EMPTY_SLOT` ("[To be completed by the advocate]"), and a Devanagari `_facts` value the filter would change falls back to the English fact. The LLM fills only the narrative slots declared in `DOC_TYPES`. Legal structure lives in the templates.
 - **IPC→BNS** comes only from the hand-compiled official table (`app/data/ipc_bns.json`). Never ask an LLM, and answer "not in table" for unknown sections.
 - Seed data is fictional. Seeded clients have no phone numbers.
 - API keys never reach HTML or logs. Never commit `.env`.
@@ -95,7 +97,7 @@ tests/         mirrors app/
 - **htmx is self-hosted** (`app/static/htmx.min.js`, 2.0.4); never link unpkg. htmx 2 ignores 4xx/5xx responses, so an htmx partial that carries an error message must return 200.
 - **OpenAI finish-reason errors:** with `max_completion_tokens`, `chat.completions.parse` raises `LengthFinishReasonError` (and `ContentFilterFinishReasonError`), which are `OpenAIError`, not `APIError`. `parse_with_usage` maps them to `LLMUnavailable`; keep that when touching it.
 - **Explain storage:** `explanations_json` is only written through `_swap` in `app/routes/sections.py`, a compare-and-set `UPDATE … WHERE explanations_json = <what was read>`, in a loop. `_claim` adds `"_pending": {ref: utc time}` before charging, so a second request for the same ref within 2 min (`CLAIM_TTL`) gets "being prepared" and pays nothing; `_settle` removes the mark and merges the result. Never write the column directly, or overlapping explains lose one or charge twice.
-- **Quota refunds:** `limits.refund_quota(session, advocate_id, kind, today)` gives back a call counted by `consume_quota` whose API call then raised `LLMUnavailable`. Call it on every new paid path's failure branch (finder and v1 drafting do).
+- **Quota refunds:** `limits.refund_quota(session, advocate_id, kind, today)` gives back a call counted by `consume_quota` whose API call then failed (`LLMUnavailable`, `AudioTooLong`, `TranscriptionFailed`, a failed Telegram download). Call it on every paid path's failure branch: finder, web drafting and transcription do; the bot's voice path refunds the last step charged (`refund_last`).
 - **Text caps:** v1 transcript and confirm fields max 5,000 chars (`MAX_TEXT` in `app/routes/drafts.py`), finder story 4,000; checked before any quota is charged. `case_id` form values are parsed only with `re.fullmatch(r"\d{1,9}", …)` (`str.isdigit()` accepts "²").
 - **Recording hint:** `drafts/_transcript.html` shows "Record again…" on errors unless `record_hint=False` (the finder's own errors pass it).
 - **Eval cache key** = model | `PROMPT_VERSION` | hash of `corpus.index_text()` | story, so a rebuilt `sections.json` re-scores by itself; a prompt change still needs a `PROMPT_VERSION` bump.
@@ -117,10 +119,17 @@ tests/         mirrors app/
 - New workspaces default to **English** (`Advocate.language = "en"`); the header toggle switches to Hindi. Tests that expect Hindi UI must set the language first.
 - `scripts/poll_telegram.py` deletes the webhook; run `set_webhook.py` afterwards or the live bot goes quiet.
 - **Telegram voice → draft** (`app/messaging/telegram_bot.py`): `/draft s138|notice|affidavit|bail` is stored per chat in the `ChatDraftChoice` table for 10 minutes. It first lived in process memory and was lost on the owner's first live test (the Render restart): **never keep state in process memory**, even when a plan says "in memory". Files come through `TelegramChannel.download()` (getFile + `/file/bot…`); never log that URL, it holds the token. Tests use `FakeTelegramFiles`.
+- **Deadline lines** (briefing and bot timeline) come from `messages.deadline_line`: date, label, case title, "(estimated)" and the holiday filing date. `draft_timeline` takes `transit_days` (default `ASSUMED_TRANSIT_DAYS` via `get_settings()`).
+- **Bot `/start`** with no payload answers `HELP`; a bad payload answers `EXPIRED`. If `send_document` fails, the bot replies with a 24-hour sign-in link to the draft (`NO_DOCUMENT`).
 - **Telegram counts as use:** `handle_update` updates `last_seen_at` for a linked chat (`_touch`), so the 7-day cleanup never deletes a workspace that is used only through the bot.
 - **Bot "/" menu** comes from `BOT_COMMANDS` in `telegram_bot.py` (en default + hi), registered by `scripts/set_webhook.py` via `setMyCommands`. Adding a command means: handle it in `handle_update`, add it to both languages, re-run `set_webhook.py`.
 - **New-workspace limit:** `get_workspace` refuses to create more than `WS_NEW_PER_HOUR` (20) workspaces per `client_ip` per hour (`app.state.workspace_limiter`, raises `TooManyWorkspaces` → 429 page). Tests that make many cookieless visits from one IP must raise `settings.ws_new_per_hour`.
-- `GET /w/{token}?next=/path` signs in and redirects to a **local** path only (`_local_path` in `app/workspace.py`).
+- **Sign-in links:** `GET /w/{code}?next=/path`. Build them only with `workspace.login_link(settings, advocate, next)`: the code is the workspace id signed and dated (`URLSafeTimedSerializer`, salt `login-link`), valid `LOGIN_LINK_MAX_AGE` (24 h). The master `Advocate.token` never goes in a URL, and `/w/<master token>` is a 404. `RedactLoginPaths` (in `app/main.py`) shows `/w/…` in uvicorn access logs.
+- **Redirects:** `workspace.local_path` is the only redirect check (language switch and sign-in): it refuses `//host`, `/\host`, full URLs and any control character (browsers drop tabs and newlines, so `/<tab>/host` becomes `//host`).
+- **Uploads:** `upload_limit_middleware` (`app/limits.py`) refuses `POST /drafts/transcribe` from its `Content-Length` (413 over 10 MB + 256 KB, 411 without one) before the body is spooled; the route's own 10 MB check stays for the gap.
 - **Hindi drafts and English leaks:** the narrative writer copies whatever display values it is given, so every value passed to it (`_display_facts(facts, lang)`) must already be in the draft's language. Sarvam writes spoken numbers as words ("forty five"); the extraction prompt turns them into digits.
 - **UI text:** `t(en, hi)` shows Hindi with a small English gloss underneath in Hindi mode, so it breaks inside a sentence; use `tt(en, hi)` (no gloss) for short words within a line.
-- **Design system** (`app/static/app.css`, "cause list"): stamp-paper `--paper`, court-ink `--ink`, a single red-tape accent `--tape`, manila `--manila` court plaques, seal green `--seal`. Fonts: Tiro Devanagari Hindi (headings, numerals) + Mukta (UI). Rows with rules, not cards; no all-caps labels, no "·"-joined meta strings.
+- **Design system** (`app/static/app.css`, "everything hangs from the red tape", since 2026-12-27): green ledger-paper ground `--ground`, writing sheets `--sheet`, coat-black `--ink` for text **and all controls**, red `--tape` only for the tape itself, live recording, and overdue or missing things. The name (`templates/_mark.html`, an SVG outline) is fused to the tape: its size follows `--k`, the tape's thickness, so change `--k`, not the SVG. Kinds of case (`app/cases/kinds.py` → `.kind-<key>`, `--kind-*`) have one fixed colour each, always shown with their name and never used on a control. Estimated dates are dashed. One big figure per page. No cards with shadows, no all-caps labels, no "·"-joined meta strings.
+- **Fonts are self-hosted** (`app/static/fonts/`, OFL): Anek Devanagari for all UI, Tiro only for the words of a draft or an Act (`.paper`, `.bare-text`). Both `@font-face` rules of Anek must declare the same `font-weight` and `font-stretch`, or one script silently falls back to a system font. Never link Google Fonts.
+- **Home diary:** `app/services/diary.py` (`build_diary`: 14 days, matters by court number, deadlines) → 14 radio buttons `name="day"` and one `.daypanel` per day in `home.html`; `static/diary.js` shows the chosen one and keeps it in the address (`#day-YYYY-MM-DD`) so Back returns to it. Without JS all days are listed.
+- **Two-port local run:** `scripts/dev_frontend.py` serves `app/static` itself and passes all other requests to the backend. Pages are still rendered by the backend; it is a local tool, production stays one process.

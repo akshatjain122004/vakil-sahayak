@@ -1,5 +1,5 @@
+import logging
 from contextlib import asynccontextmanager
-
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -9,6 +9,22 @@ from sqlalchemy.engine import Engine
 from app import db
 from app.config import Settings, get_settings
 from app.workspace import apply_cookie, router as workspace_router
+
+
+class RedactLoginPaths(logging.Filter):
+    """Access-log lines show '/w/…' instead of a sign-in code (codes expire, but logs needn't hold them)."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        args = record.args
+        if isinstance(args, tuple) and len(args) >= 3 and isinstance(args[2], str) and args[2].startswith("/w/"):
+            record.args = (*args[:2], "/w/…", *args[3:])
+        return True
+
+
+def _redact_access_log() -> None:
+    access = logging.getLogger("uvicorn.access")
+    if not any(isinstance(f, RedactLoginPaths) for f in access.filters):
+        access.addFilter(RedactLoginPaths())
 
 
 def create_app(settings: Settings | None = None, engine: Engine | None = None) -> FastAPI:
@@ -24,9 +40,11 @@ def create_app(settings: Settings | None = None, engine: Engine | None = None) -
     app = FastAPI(title="Vakil Sahayak", lifespan=lifespan)
     app.state.settings = settings
 
-    from app.limits import RateLimiter, rate_limit_middleware
+    _redact_access_log()
+    from app.limits import RateLimiter, rate_limit_middleware, upload_limit_middleware
     app.state.rate_limiter = RateLimiter(per_minute=30)
     app.middleware("http")(rate_limit_middleware(app.state.rate_limiter))
+    app.middleware("http")(upload_limit_middleware())
     app.state.workspace_limiter = RateLimiter(per_minute=settings.ws_new_per_hour, window=3600)
 
     from fastapi.responses import HTMLResponse

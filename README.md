@@ -121,6 +121,9 @@ structured outputs, Telegram Bot API. 401 tests (`uv run pytest -q`).
 uv sync                                       # Python 3.12 + dependencies into .venv
 cp .env.example .env                          # fill in the OpenAI, Sarvam and Telegram keys
 uv run uvicorn app.main:app --reload          # http://localhost:8000 (SQLite by default)
+# or on two ports (frontend = static files from disk, everything else passed to the backend):
+uv run uvicorn app.main:app --reload --port 8001
+uv run python scripts/dev_frontend.py --port 5173 --backend http://localhost:8001   # open http://localhost:5173
 uv run python scripts/poll_telegram.py        # Telegram bot without a webhook (local only)
 uv run pytest -q                              # the test suite
 ```
